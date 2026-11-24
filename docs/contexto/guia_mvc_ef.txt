@@ -1,0 +1,429 @@
+Guía MVC + Entity Framework (según cómo lo vimos en clase)
+1. Crear el proyecto MVC
+ASP.NET Core Web App (Model-View-Controller)
+
+2. Instalar NuGets
+Install-Package Microsoft.EntityFrameworkCore.SqlServer
+
+Install-Package Microsoft.EntityFrameworkCore.Tools
+
+
+Si piden PDF:
+
+Install-Package QuestPDF
+
+3. Crear el Model
+
+Ejemplo:
+
+using System.ComponentModel.DataAnnotations;
+
+public class Product
+{
+    [Key]
+    public int Id { get; set; }
+
+    [Required]
+    public string Name { get; set; }
+
+    public decimal Price { get; set; }
+}
+
+4. Crear DbContext
+
+Carpeta:
+
+Data
+
+
+Archivo:
+
+StoreDbContext.cs
+
+using Microsoft.EntityFrameworkCore;
+using appMvcEf.Models;
+
+namespace appMvcEf.Data
+{
+    public class StoreDbContext : DbContext
+    {
+        public StoreDbContext(
+            DbContextOptions<StoreDbContext> options
+        ) : base(options)
+        {
+        }
+
+        public DbSet<Product> Products { get; set; }
+    }
+}
+
+5. Configurar appsettings.json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=DBStore;Trusted_Connection=True;"
+  }
+}
+
+6. Configurar Program.cs
+
+Agregar:
+
+using Microsoft.EntityFrameworkCore;
+using appMvcEf.Data;
+
+
+Registrar EF:
+
+builder.Services.AddDbContext<StoreDbContext>(
+    options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString(
+            "DefaultConnection"
+        )
+    )
+);
+
+7. Crear Migración
+Add-Migration addProduct
+
+8. Crear Base de Datos
+Update-Database
+
+9. Crear Controller
+Controllers
+|
+ProductController.cs
+
+10. Inyectar DbContext
+private readonly StoreDbContext _dbContext;
+
+public ProductController(StoreDbContext dbContext)
+{
+    _dbContext = dbContext;
+}
+
+CRUD
+11. INDEX (READ)
+Controller
+public async Task<IActionResult> Index()
+{
+    return View(
+        await _dbContext.Products.ToListAsync()
+    );
+}
+
+View
+Views/Product/Index.cshtml
+
+12. CREATE GET
+Controller
+public IActionResult Create()
+{
+    return View();
+}
+
+13. CREATE POST
+Controller
+[HttpPost]
+public async Task<IActionResult> Create(
+    Product product
+)
+{
+    if(ModelState.IsValid)
+    {
+        _dbContext.Products.Add(product);
+
+        await _dbContext.SaveChangesAsync();
+
+        return RedirectToAction("Index");
+    }
+
+    return View(product);
+}
+
+View
+@model Product
+
+<form asp-action="Create">
+
+    <label asp-for="Name"></label>
+    <input asp-for="Name" />
+
+    <label asp-for="Price"></label>
+    <input asp-for="Price" />
+
+    <input type="submit" value="Create"/>
+
+</form>
+
+14. DETAILS
+Controller
+public async Task<IActionResult> Details(int id)
+{
+    var product =
+        await _dbContext.Products.FindAsync(id);
+
+    return View(product);
+}
+
+15. EDIT GET
+public async Task<IActionResult> Edit(int id)
+{
+    var product =
+        await _dbContext.Products.FindAsync(id);
+
+    return View(product);
+}
+
+16. EDIT POST
+[HttpPost]
+public async Task<IActionResult> Edit(
+    Product product
+)
+{
+    if(ModelState.IsValid)
+    {
+        _dbContext.Products.Update(product);
+
+        await _dbContext.SaveChangesAsync();
+
+        return RedirectToAction("Index");
+    }
+
+    return View(product);
+}
+
+17. DELETE GET
+public async Task<IActionResult> Delete(int id)
+{
+    var product =
+        await _dbContext.Products.FindAsync(id);
+
+    return View(product);
+}
+
+18. DELETE POST
+[HttpPost, ActionName("Delete")]
+public async Task<IActionResult> Delete2(int id)
+{
+    var product =
+        await _dbContext.Products.FindAsync(id);
+
+    _dbContext.Products.Remove(product);
+
+    await _dbContext.SaveChangesAsync();
+
+    return RedirectToAction("Index");
+}
+
+Data Annotations más usadas
+Required
+[Required]
+
+
+Campo obligatorio.
+
+Key
+[Key]
+
+
+Clave primaria.
+
+StringLength
+[StringLength(
+    50,
+    MinimumLength=3
+)]
+
+
+Tamaño mínimo y máximo.
+
+Display
+[Display(Name="NAME")]
+
+
+Nombre mostrado en pantalla.
+
+Range
+[Range(0,100)]
+
+
+Rango permitido.
+
+DataType
+[DataType(DataType.Date)]
+
+
+Campo fecha.
+
+RegularExpression
+[RegularExpression(
+    @"^[a-zA-Z]+$"
+)]
+
+
+Validación mediante regex.
+
+Relaciones (Category y Product)
+Modelo Category
+public class Category
+{
+    [Key]
+    public int CategoryId { get; set; }
+
+    public string? Name { get; set; }
+
+    public ICollection<Product>? Products
+    {
+        get;
+        set;
+    }
+}
+
+Modelo Product
+public int CategoryId { get; set; }
+
+public Category? category { get; set; }
+
+DbContext
+public DbSet<Category> Categories
+{
+    get;
+    set;
+}
+
+Nueva migración
+Add-Migration addCategory
+
+Actualizar BD
+Update-Database
+
+ComboBox de Categorías
+Controller
+ViewBag.CategoryId =
+    new SelectList(
+        _dbContext.Categories,
+        "CategoryId",
+        "Name"
+    );
+
+View
+<select asp-for="CategoryId"
+        asp-items="ViewBag.CategoryId">
+</select>
+
+Reportes
+Report1
+public async Task<IActionResult> Report1()
+{
+    IQueryable<ProductsDateGroup> data =
+        from product
+        in _dbContext.Products
+
+        group product
+        by product.ExpDate
+
+        into dateGroup
+
+        select new ProductsDateGroup()
+        {
+            ProductDate =
+                dateGroup.Key,
+
+            ProductCount =
+                dateGroup.Count()
+        };
+
+    return View(
+        await data.ToListAsync()
+    );
+}
+
+CSV
+StringBuilder sb =
+    new StringBuilder();
+
+sb.AppendLine(
+    "Date,Count"
+);
+
+
+Descarga:
+
+return File(
+    Encoding.UTF8.GetBytes(
+        sb.ToString()
+    ),
+    "text/csv",
+    "Report.csv"
+);
+
+PDF (QuestPDF)
+
+NuGet:
+
+Install-Package QuestPDF
+
+
+Program.cs:
+
+using QuestPDF.Infrastructure;
+
+QuestPDF.Settings.License =
+    LicenseType.Community;
+
+API Client (WPF)
+Crear HttpClient
+static HttpClient client =
+    new HttpClient();
+
+URL Base
+client.BaseAddress =
+    new Uri(
+        "http://localhost:5169"
+    );
+
+GET
+var response =
+    await client.GetAsync(
+        "api/Employees"
+    );
+
+Leer Respuesta
+var text =
+    await response.Content
+        .ReadAsStringAsync();
+
+JSON → Objetos
+JsonConvert.DeserializeObject<
+    List<Employee>
+>(text);
+
+Resumen para examen
+Model
+↓
+Data Annotations
+↓
+DbContext
+↓
+ConnectionString
+↓
+Program.cs
+↓
+Add-Migration
+↓
+Update-Database
+↓
+Controller
+↓
+CRUD
+↓
+Views
+↓
+Relationships
+↓
+Reports
+↓
+PDF / CSV
+↓
+API Consumption

@@ -1,0 +1,20 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@model appMvcEf.Models.Product
+@{
+}
+<form asp-action="Edit">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <label asp-for="Name" class="Control-label"></label>
+    <input asp-for="Name" class="form-control" />
+
+
+    <label asp-for="ExpDate" class="Control-label"></label>
+    <input asp-for="ExpDate" class="form-control" />
+
+    <label asp-for="Price" class="Control-label"></label>
+    <input asp-for="Price" class="form-control" />
+
+    <input type="submit" value="Edit" class="btn btn-primary" />
+</form>

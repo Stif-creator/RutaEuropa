@@ -1,0 +1,22 @@
+﻿
+@model IEnumerable<appMvcEf.Models.ViewModels.ProductDateGroup>
+@{
+}
+<h1>Products by Date Expiration</h1>
+<table class="table table-bordered">
+    <tr>
+        <th>Expiration Date</th>
+        <th>Products</th>
+    </tr>
+    @foreach(var item in Model)
+    {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.ProductDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ProductCount)
+            </td>
+        </tr>
+    }
+</table>
