@@ -1,3 +1,10 @@
+/* ===== Ruta Europa — estilos propios mínimos (todo lo demás es Bootstrap) ===== */
+
+:root {
+  --re-primary: #0b5d3b;      /* verde "Irlanda" */
+  --re-primary-dark: #08432b;
+}
+
 html {
   font-size: 14px;
 }
@@ -8,24 +15,60 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
+/* El pie de página queda siempre abajo aunque la página tenga poco contenido */
 body {
-  margin-bottom: 60px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+body > .container {
+  flex: 1 0 auto;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.bg-re-primary {
+  background-color: var(--re-primary) !important;
+}
+
+.btn-primary {
+  background-color: var(--re-primary);
+  border-color: var(--re-primary);
+}
+
+.btn-primary:hover, .btn-primary:focus {
+  background-color: var(--re-primary-dark);
+  border-color: var(--re-primary-dark);
+}
+
+.btn-outline-primary {
+  color: var(--re-primary);
+  border-color: var(--re-primary);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--re-primary);
+  border-color: var(--re-primary);
+}
+
+a {
+  color: var(--re-primary);
+}
+
+.navbar-dark .nav-link, .navbar-dark .navbar-text {
+  color: rgba(255, 255, 255, .9);
+}
+
+.btn:focus, .btn:active:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(11, 93, 59, .5);
+}
+
+/* Portada */
+.hero {
+  background: linear-gradient(135deg, #e8f5ee 0%, #fff7e6 100%);
+  border-radius: 1rem;
+}
+
+/* Tarjetas del dashboard */
+.card-stat .display-6 {
+  font-weight: 600;
 }

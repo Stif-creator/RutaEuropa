@@ -1,9 +1,15 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+@{
+    // Datos del usuario que vienen de los claims de la cookie.
+    bool isLoggedIn = User.Identity?.IsAuthenticated == true;
+    bool isAdmin = User.IsInRole("Admin");
+    bool isStudent = User.IsInRole("Student");
+}
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - RutaEuropa</title>
+    <title>@ViewData["Title"] - Ruta Europa</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -11,37 +17,74 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">RutaEuropa</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-re-primary mb-4">
+            <div class="container">
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">✈ Ruta Europa</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menú">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto">
+                        @if (!isLoggedIn)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Inicio</a></li>
+                        }
+                        @if (isStudent)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Profile" asp-action="Index">Perfil</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Budget" asp-action="Index">Presupuesto</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Checklist" asp-action="Index">Checklist</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Documents" asp-action="Index">Documentos</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="AdvisorRequests" asp-action="Create">Contactar asesor</a></li>
+                        }
+                        @if (isAdmin)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Panel Admin</a></li>
+                        }
+                    </ul>
+                    <ul class="navbar-nav">
+                        @if (isLoggedIn)
+                        {
+                            <li class="nav-item">
+                                <span class="navbar-text me-3">👤 @User.Identity!.Name <span class="badge bg-light text-dark">@(isAdmin ? "Admin" : "Estudiante")</span></span>
+                            </li>
+                            <li class="nav-item">
+                                @* Cerrar sesión es un formulario POST: el tag helper agrega el token antiforgery *@
+                                <form asp-controller="Access" asp-action="Logout" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-light btn-sm mt-1">Salir</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Access" asp-action="Login">Entrar</a></li>
+                            <li class="nav-item"><a class="btn btn-light btn-sm mt-1 ms-lg-2" asp-controller="Access" asp-action="Register">Registrarse</a></li>
+                        }
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
+
     <div class="container">
-        <main role="main" class="pb-3">
+        <main role="main" class="pb-4">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - RutaEuropa - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="border-top footer bg-light">
+        <div class="container py-3 small text-muted">
+            <div>
+                ⚠ <strong>Aviso legal:</strong> Información orientativa, no garantiza resultados migratorios;
+                verifica siempre en fuentes oficiales.
+                <a asp-controller="Home" asp-action="Privacy">Leer el aviso completo</a>
+            </div>
+            <div class="mt-1">&copy; 2026 Ruta Europa · Bolivia → Irlanda · Estudios de inglés</div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

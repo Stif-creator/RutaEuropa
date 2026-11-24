@@ -8,7 +8,7 @@
 | **Carrera** | Ingeniería de Sistemas (2º año) |
 | **Tecnología** | ASP.NET Core MVC (net10.0) + Razor + Entity Framework Core + SQL Server LocalDB |
 | **Entrega final** | 8 de diciembre de 2026 |
-| **Estado** | Sprint 1 terminado |
+| **Estado** | Sprint 2 terminado |
 
 > ⚠ **Aviso legal:** Ruta Europa es una plataforma **informativa**. No garantiza la obtención de visas ni resultados migratorios. Toda la información debe verificarse en fuentes oficiales.
 
@@ -23,6 +23,7 @@
 5. [Sección 5 – Sprints](#sección-5--sprints)
    - [Sprint 0 — Definición del alcance y arranque](#sprint-0--definición-del-alcance-y-requisitos--arranque-del-proyecto)
    - [Sprint 1 — Base de datos y modelos + prototipos](#sprint-1--base-de-datos-y-modelos--prototipos-de-interfaz)
+   - [Sprint 2 — Autenticación, layout y dashboard](#sprint-2--configuración-y-autenticación--layout-navegación-y-dashboard)
 6. [Anexos](#anexos)
 
 ---
@@ -643,8 +644,116 @@ sqlcmd ... "SELECT COUNT(*) FROM ..."         # cuenta filas de cada tabla para 
 - **Aviso "Failed to determine the https port"** al correr con el perfil `http`: es informativo (no hay puerto HTTPS en ese perfil). Con el perfil `https` desaparece.
 
 #### Pendientes / deuda técnica
-- La UI todavía es la plantilla: el layout, la autenticación y el dashboard llegan en el Sprint 2.
+- ~~La UI todavía es la plantilla~~ → resuelto en el Sprint 2.
 - Las insignias "⚠ Sin verificar / ✔ Verificado" se implementarán al mostrar catálogos (Sprints 3–5).
+
+---
+
+### Sprint 2 — Configuración y autenticación + Layout, navegación y dashboard
+**Fechas (cronograma):** 24-nov → 26-nov · **Responsables:** Stif (configuración y autenticación) · Franz (layout, navegación y dashboard)
+
+#### Objetivo
+Que un visitante pueda registrarse, iniciar y cerrar sesión de forma segura. Que cada rol vea su propio menú y que un Student no pueda entrar a páginas de Admin. Además, una portada pública y un dashboard inicial.
+
+#### Qué se hizo
+- Autenticación por cookies en `Program.cs`, con rutas de login y de acceso denegado, expiración de 60 minutos renovable y cookie `HttpOnly`.
+- `AccessController`: Registro (crea un Student y su perfil vacío), Login (verifica el hash y crea los claims), Logout (POST) y Denied.
+- ViewModels de login y registro. La contraseña pide mínimo 8 caracteres, con al menos una letra y un número.
+- `_Layout.cshtml` con la marca, un menú distinto según el rol y el aviso legal en el pie. Colores propios en `site.css`.
+- Portada pública y página de aviso legal (`/Home/Privacy`).
+- `DashboardController` con `[Authorize]`: saludo, % de perfil y de checklist (por ahora 0) y último presupuesto. El presupuesto ya se consulta de verdad, así que muestra el estado vacío.
+- `AdminController` mínimo con `[Authorize(Roles="Admin")]` para probar el acceso denegado. El panel completo llega en el Sprint 4.
+- Después de entrar, el Admin va a `/Admin` y el Student a `/Dashboard`.
+
+#### Autenticación vs. autorización y qué es un claim
+- **Autenticación = ¿quién eres?** El sistema comprueba tu identidad (correo + contraseña) y te entrega una cookie. Es como mostrar el carnet en la puerta.
+- **Autorización = ¿qué puedes hacer?** Con tu identidad ya conocida, el sistema decide si puedes entrar a una página. Es como la pulsera VIP: estás dentro del evento, pero no todos pasan a la zona VIP. `[Authorize]` pide sesión; `[Authorize(Roles="Admin")]` además pide el rol Admin.
+- **Claim** = un dato sobre el usuario guardado dentro de la cookie cifrada. Usamos 4: `NameIdentifier` (el UserId real), `Name` (nombre completo), `Email` y `Role`. Los controladores leen el UserId del claim y **nunca** de la URL.
+- Por eso, en `Program.cs`, `UseAuthentication()` va **antes** que `UseAuthorization()`: primero se averigua quién eres y después qué puedes hacer.
+
+#### Archivos creados/modificados
+
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Program.cs` | Modificado | `AddAuthentication().AddCookie(...)` y `UseAuthentication()` antes de `UseAuthorization()` |
+| `Models/ViewModels/LoginViewModel.cs` | Creado | Campos del formulario de login (+ ReturnUrl) |
+| `Models/ViewModels/RegisterViewModel.cs` | Creado | Campos del registro con validaciones y confirmación de contraseña. **No tiene RolId** |
+| `Models/ViewModels/DashboardViewModel.cs` | Creado | Datos que muestra el dashboard |
+| `Controllers/AccessController.cs` | Creado | Login, Register, Logout (POST), Denied |
+| `Controllers/DashboardController.cs` | Creado | Dashboard con `[Authorize]` |
+| `Controllers/AdminController.cs` | Creado | Panel Admin mínimo con `[Authorize(Roles="Admin")]` |
+| `Views/Access/Login.cshtml`, `Register.cshtml`, `Denied.cshtml` | Creados | Pantallas de acceso |
+| `Views/Dashboard/Index.cshtml` | Creado | Tarjetas de perfil, checklist, último presupuesto y accesos rápidos |
+| `Views/Admin/Index.cshtml` | Creado | Página provisional del panel |
+| `Views/Shared/_Layout.cshtml` | Modificado | Marca, menú por rol, botón Salir (POST) y aviso legal |
+| `Views/Shared/_Layout.cshtml.css` | Modificado | Se quitó el pie de altura fija de la plantilla, que cortaba el aviso legal |
+| `Views/Home/Index.cshtml`, `Privacy.cshtml` | Modificados | Portada pública y aviso legal completo |
+| `wwwroot/css/site.css` | Modificado | Color de marca, pie de página siempre abajo y estilos de portada |
+
+#### Comandos ejecutados
+```powershell
+dotnet build                              # tras cada paso: 0 errores, 0 advertencias
+dotnet run --launch-profile http          # arranca la app en http://localhost:5073
+bash test_s2.sh                           # 14 pruebas HTTP con curl (cookies + token antiforgery)
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d DBRutaEuropa -Q "SELECT Email, PasswordHash FROM Users"  # comprobar el hash
+```
+
+#### Decisiones y por qué
+- **El rol lo pone el servidor, no el formulario.** El ViewModel de registro no tiene `RolId`. Aunque alguien agregue `RolId=1` a la petición, se ignora: así se evita el *sobre-posting*.
+- **Mismo mensaje para todo fallo de login** ("Credenciales inválidas."): un atacante no puede saber qué correos están registrados. Un usuario desactivado (`IsActive = false`) tampoco puede entrar.
+- **Email normalizado** (sin espacios y en minúsculas) al registrar y al entrar: `Ana@Mail.com` y `ana@mail.com` son la misma cuenta.
+- **Logout por POST con token**: si fuera un enlace, otra página podría cerrar tu sesión con solo cargar ese enlace.
+- **ReturnUrl solo local** (`Url.IsLocalUrl`): evita que un enlace malicioso use nuestro login para redirigir a un sitio falso.
+- **Expiración de 60 minutos con renovación** (`SlidingExpiration`): la sesión no se corta mientras el usuario está activo.
+- **Admin mínimo ya en este sprint**: hacía falta una URL de Admin real para cumplir la DoD ("un Student ve Acceso denegado").
+- **El último presupuesto ya se consulta de verdad** porque es una sola consulta. Los porcentajes quedan en 0 hasta los Sprints 3 y 5.
+
+#### Cómo comprobar que funciona
+1. `dotnet run --project RutaEuropa --launch-profile http` → abrir `http://localhost:5073`. Se ve la portada y el menú **Inicio · Entrar · Registrarse**.
+2. **Registrarse** con un correo nuevo y la contraseña `Clave1234`. Vuelve al login con "¡Cuenta creada!".
+3. Probar el mismo correo otra vez → "Ya existe una cuenta con este correo.". Probar la contraseña `abc` → mensaje de contraseña débil.
+4. **Entrar** con la cuenta nueva → Dashboard "Hola, …". El menú muestra Dashboard · Perfil · Presupuesto · Checklist · Documentos · Contactar asesor.
+5. Escribir a mano `http://localhost:5073/Admin` → página **Acceso denegado**.
+6. **Salir** → vuelve a la portada. Abrir `/Dashboard` → pide iniciar sesión.
+7. Entrar como `admin@rutaeuropa.test` / `Admin123!` → va directo al **Panel administrativo**. El menú solo muestra "Panel Admin".
+8. En la BD: `SELECT Email, PasswordHash FROM Users` → todos los hash empiezan por `AQAAAAIAAYag…`. Ninguno contiene la contraseña.
+
+**Resultado real obtenido (14 pruebas HTTP automáticas):**
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Menú de visitante | Entrar, Registrarse ✔ |
+| 2 | Visitante → /Dashboard | 302 a `/Access/Login?ReturnUrl=%2FDashboard` ✔ |
+| 3 | Registro válido | 302 a Login ✔ |
+| 4 | Email repetido | "Ya existe una cuenta con este correo." ✔ |
+| 5 | Contraseña débil | Mensaje de validación ✔ |
+| 6 | POST sin token antiforgery | **400 Bad Request** ✔ |
+| 7 | Login incorrecto / correo inexistente | "Credenciales inválidas." (igual en ambos) ✔ |
+| 8 | Login correcto Student | 302 a `/Dashboard` ✔ |
+| 9 | Dashboard y menú Student | "Hola, Ana Prueba" + 6 opciones ✔ |
+| 10 | Student → /Admin | 302 a `/Access/Denied` → "Acceso denegado" ✔ |
+| 11 | Logout y volver a /Dashboard | 302 a Login ✔ |
+| 12 | Login Admin | 302 a `/Admin`, menú "Panel Admin" ✔ |
+| 13 | Login Student demo | 302 a `/Dashboard` ✔ |
+| 14 | ReturnUrl externo (`https://evil.example.com`) | Ignorado, va a `/Dashboard` ✔ |
+
+En la BD, los 3 usuarios (admin, estudiante demo y el de prueba) tienen la contraseña **hasheada**, y los Students tienen su perfil creado. También se revisó en el navegador: escritorio y celular (375 px), donde el menú se convierte en botón ☰.
+
+#### Errores encontrados y cómo se resolvieron
+- **El aviso legal del pie se cortaba**: la plantilla define el pie con `position:absolute`, `white-space:nowrap` y `line-height:60px`. Se reemplazó por un layout flexible (`body` en columna) que mantiene el pie abajo y permite varias líneas.
+- **La prueba automática no encontraba "Credenciales inválidas."**: Razor escribe las tildes como entidades HTML (`inv&#xE1;lidas`). No es un error: el navegador las muestra bien. Se ajustó la búsqueda de la prueba.
+- **"Error occurred during LocalDB instance startup: SQL Server process failed to start"** al usar la flecha verde de Visual Studio. *Causa:* la instancia `MSSQLLocalDB` estaba en estado "Detenido" y no logró arrancar sola. Además, la app lanzada por VS quedó colgada (proceso `RutaEuropa.exe` hijo de `VsDebugConsole.exe`), sin responder y bloqueando el `.exe`, lo que hacía fallar `dotnet build` con MSB3027. *Solución:* `sqllocaldb stop MSSQLLocalDB` → `sqllocaldb start MSSQLLocalDB` (arrancó a la primera, sin `-k`) y detener el proceso colgado. Después: build 0/0, la app responde con el perfil `http`, el login de Student y de Admin funciona y `SELECT COUNT(*) FROM Users` devuelve 3. - **La flecha verde seguía sin abrir la app aunque LocalDB ya estaba "En ejecución".** *Diagnóstico:* la misma app funcionaba fuera de Visual Studio (con `dotnet run`, con el perfil `https` y lanzando el `.exe` directamente). El Visor de eventos de Windows mostró que, al lanzarla desde VS, el cliente de LocalDB intentaba iniciar SQL Server y Windows lo rechazaba con el error 575 ("La aplicación no se pudo iniciar correctamente"). En el `error.log` de la instancia no había ningún intento de conexión a esa hora. También se descartaron otras causas: VS tenía abierta la solución correcta, no estaba como Administrador y el certificado HTTPS de desarrollo es de confianza. Se detectó que VS usa el perfil **`https`** (`ActiveDebugProfile` en `RutaEuropa.csproj.user`), no `http`. *Solución y explicación final:* al cerrar y reabrir Visual Studio, la app de VS encendió LocalDB por su cuenta (23:46) y desde entonces funciona: login correcto y `COUNT(*) FROM Users` = 3. **Hallazgo clave:** LocalDB arranca `sqlservr.exe` como *proceso hijo* del primer programa que se conecta, y una instancia encendida desde un entorno no siempre es visible desde otro. La consola de pruebas del asistente corre aislada (dentro de un *Job Object* de Windows). Durante el Sprint 2, el asistente encendió LocalDB desde esa consola; lo más probable es que por eso la app de VS no pudiera ni usar esa instancia ni encender otra (error 575). Ahora pasa lo inverso: la instancia encendida por VS funciona para la app, pero desde la consola aislada `sqllocaldb info` dice "Detenido" y `start` falla. Se verificó la BD conectando directo a su *named pipe* (`np:\\.\pipe\LOCALDB#…\tsql\query`, con `-No`). **Regla nueva:** si la app está corriendo desde Visual Studio, el asistente no ejecuta `sqllocaldb stop/start`. Comprueba la BD a través de la app (login) o del pipe, y compila en una carpeta aparte (`-o`) para no chocar con el `.exe` en uso.
+- **Guía rápida si la app no abre desde Visual Studio:**
+  1. `sqllocaldb info MSSQLLocalDB` → si dice "Detenido": `sqllocaldb stop MSSQLLocalDB` y luego `sqllocaldb start MSSQLLocalDB`.
+  2. Probar **Depurar → Iniciar sin depurar (Ctrl+F5)**.
+  3. Cerrar Visual Studio por completo, reabrir `RutaEuropa.slnx` y volver a ejecutar.
+  4. Si un `RutaEuropa.exe` quedó colgado (el build falla con MSB3027 "archivo bloqueado"), detenerlo desde el Administrador de tareas.
+  5. Si nada funciona: `dotnet run --project RutaEuropa --launch-profile http` desde una terminal y abrir `http://localhost:5073`.
+
+#### Pendientes / deuda técnica
+- Los enlaces del menú a Perfil, Presupuesto, Checklist, Documentos y Contactar asesor dan **404** hasta que se construyan en los Sprints 3, 5 y 6.
+- Los % del dashboard son 0 (placeholder) hasta los Sprints 3 y 5.
+- En la BD local quedó el usuario de prueba `prueba2119@rutaeuropa.test`, creado por las pruebas. Es inofensivo y desaparece al recrear la BD en el Sprint 8.
 
 ---
 
@@ -688,7 +797,14 @@ El estudiante demo tiene un perfil parcial (Cochabamba, estudiante universitario
 | **Seeder** | Código que inserta datos iniciales. **Idempotente** = ejecutarlo varias veces da el mismo resultado que una. |
 | **Enum** | Lista cerrada de valores con nombre, guardada como número en la BD. |
 
-*(Se ampliará con claim, autorización, etc. en los siguientes sprints.)*
+| **Autenticación** | Comprobar quién es el usuario (login). |
+| **Autorización** | Decidir qué puede hacer el usuario ya identificado (`[Authorize]`, roles). |
+| **Claim** | Dato del usuario guardado en la cookie cifrada (UserId, nombre, email, rol). |
+| **`[Authorize]`** | Atributo que exige sesión iniciada; con `Roles="Admin"` exige además ese rol. |
+| **TempData** | Mensaje que sobrevive a una redirección (p. ej. "¡Cuenta creada!"). |
+| **Layout** | Plantilla común (menú + pie) que envuelve todas las páginas. |
+
+*(Se ampliará en los siguientes sprints.)*
 
 ### C. Cómo correr el proyecto desde cero
 1. Requisitos: .NET SDK 10, SQL Server LocalDB (viene con Visual Studio), herramienta `dotnet-ef`.

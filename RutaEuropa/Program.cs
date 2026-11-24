@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
 
@@ -9,6 +10,18 @@ builder.Services.AddControllersWithViews();
 // Registrar el DbContext con SQL Server (cadena "DefaultConnection" de appsettings.json)
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Autenticación por cookies (como en clase, pero con rutas y expiración propias).
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Access/Login";          // a dónde ir si no hay sesión
+        options.LogoutPath = "/Access/Logout";
+        options.AccessDeniedPath = "/Access/Denied";  // a dónde ir si no tiene el rol
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+        options.SlidingExpiration = true;             // se renueva mientras el usuario esté activo
+        options.Cookie.HttpOnly = true;               // JavaScript no puede leer la cookie
+    });
 
 var app = builder.Build();
 
@@ -30,6 +43,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// El orden importa: primero saber QUIÉN es (autenticación), luego QUÉ puede hacer (autorización).
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

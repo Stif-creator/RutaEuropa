@@ -1,8 +1,67 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Inicio";
+    bool isLoggedIn = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="hero p-4 p-md-5 mb-4">
+    <h1 class="display-6 fw-bold">Estudia inglés en Irlanda, paso a paso</h1>
+    <p class="lead">
+        <strong>Ruta Europa</strong> reúne en un solo lugar lo que un estudiante boliviano necesita saber
+        para viajar a Irlanda a estudiar inglés: cuánto cuesta, qué documentos preparar y en qué orden.
+    </p>
+    @if (isLoggedIn)
+    {
+        <a class="btn btn-primary btn-lg" asp-controller="Dashboard" asp-action="Index">Ir a mi dashboard</a>
+    }
+    else
+    {
+        <a class="btn btn-primary btn-lg me-2" asp-controller="Access" asp-action="Register">Registrarme gratis</a>
+        <a class="btn btn-outline-primary btn-lg" asp-controller="Access" asp-action="Login">Ya tengo cuenta</a>
+    }
+</section>
+
+<h2 class="h4 mb-3">¿A quién va dirigido?</h2>
+<p>
+    A ciudadanos <strong>bolivianos</strong> que quieren estudiar <strong>inglés en Irlanda</strong>
+    y necesitan información clara y organizada para planificar su viaje.
+</p>
+
+<div class="row g-3 my-3">
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h3 class="h6">💶 Presupuesto claro</h3>
+                <p class="small mb-0">Separa <strong>lo que pagarás</strong> de <strong>los fondos que debes demostrar</strong>. Nunca se mezclan.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h3 class="h6">✅ Checklist personalizado</h3>
+                <p class="small mb-0">Requisitos según tu perfil, <strong>antes del viaje</strong> y <strong>después de llegar</strong>.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h3 class="h6">📄 Tus documentos</h3>
+                <p class="small mb-0">Lleva el control de qué documentos tienes pendientes, en proceso o listos.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h3 class="h6">🤝 Asesor de la agencia</h3>
+                <p class="small mb-0">¿Tienes un caso especial? Envía tu consulta y un asesor te contactará.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-warning small">
+    ⚠ Cada dato indica si fue <strong>verificado</strong> en una fuente oficial y en qué fecha.
+    Ruta Europa es informativa y <strong>no garantiza visas</strong>.
 </div>

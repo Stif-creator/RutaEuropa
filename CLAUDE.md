@@ -36,11 +36,19 @@
 
 ## Protocolo de cada sprint
 1. Anunciar plan (pasos numerados). 2. Ejecutar paso a paso (build tras cada uno).
-3. Verificar DoD. 4. Actualizar `docs/BITACORA_DESARROLLO.md`.
-5. Resumen ≤10 líneas + mensaje de commit propuesto.
-6. Escribir: "Sprint N terminado. Escribe continuar para el Sprint N+1 o dime qué cambiar." y DETENERSE.
+3. Verificar DoD. 4. Actualizar `docs/BITACORA_DESARROLLO.md` **y** `docs/EXPLICACION_PARA_CLASE.md` (sección del sprint).
+5. **Verificación obligatoria antes de cerrar** (mostrar salidas): `sqllocaldb info MSSQLLocalDB` en "En ejecución" (si no: `stop` → `start`; si falla, `stop -k` → `start`; nunca `delete` ni borrar la BD sin confirmación).
+   a) `dotnet build` con 0 errores y 0 advertencias (si un `RutaEuropa.exe` bloquea el build, revisar si es una depuración colgada de VS).
+   b) Arrancar con el perfil `http` de launchSettings (`dotnet run --launch-profile http`, el mismo que usa la flecha verde): debe responder en http://localhost:5073 y el login debe funcionar.
+   c) `sqlcmd -S "(localdb)\MSSQLLocalDB" -d DBRutaEuropa -Q "SELECT COUNT(*) FROM Users"`.
+   d) Detener la app y dejar LocalDB iniciado.
+   ⚠ Si la app está corriendo desde Visual Studio (`RutaEuropa.exe` hijo de `VsDebugConsole.exe`): NO hacer `sqllocaldb stop/start` ni detener esa app. Compilar con `-o <scratchpad>`, probar contra https://localhost:7196 y consultar la BD por su named pipe (`sqlcmd -S "np:\\.\pipe\LOCALDB#…\tsql\query" -No`). Una instancia de LocalDB encendida desde la consola aislada del asistente puede no ser usable por VS, y viceversa.
+6. Resumen ≤10 líneas + lista corta **"Pruebas que debo hacer yo"** desde Visual Studio + mensaje de commit propuesto.
+7. **No preguntar por el commit** hasta que el usuario escriba "probado" o "continuar".
+8. Escribir: "Sprint N terminado. Escribe continuar para el Sprint N+1 o dime qué cambiar." y DETENERSE.
 
 ## Documentación
-- Documento vivo único: `docs/BITACORA_DESARROLLO.md` (plantilla fija por sprint: objetivo, qué se hizo, archivos, comandos, decisiones, cómo comprobar, errores, pendientes).
+- Bitácora técnica (documento vivo): `docs/BITACORA_DESARROLLO.md` (plantilla fija por sprint: objetivo, qué se hizo, archivos, comandos, decisiones, cómo comprobar, errores, pendientes).
+- Documento para exponer: `docs/EXPLICACION_PARA_CLASE.md`, lenguaje MUY simple con analogías. Plantilla fija por sprint: 1) Qué construimos (≤2 frases) 2) Analogía 3) Cómo explicarlo en 1 minuto 4) Qué mostrar en vivo 5) Palabras clave (≤6) 6) 3 preguntas probables con respuesta corta (siempre una "¿por qué así y no de otra forma?"). Si hay pandoc, generar también el .docx.
 - Contexto: `docs/contexto/*`. Proyecto de clase (solo lectura): `referencia/appMvcEf/`.
 - Especificación completa original: `SUPERPROMPT_Claude_Code_RutaEuropa.md`.

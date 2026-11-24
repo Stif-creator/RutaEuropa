@@ -1,0 +1,62 @@
+@model RutaEuropa.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1 class="h3 mb-4">Hola, @Model.FullName 👋</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card card-stat h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h6 text-muted">Perfil completo</h2>
+                <div class="display-6">@Model.ProfilePercent%</div>
+                <div class="progress my-2" role="progressbar" aria-label="Perfil completo" aria-valuenow="@Model.ProfilePercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" style="width: @Model.ProfilePercent%"></div>
+                </div>
+                <a asp-controller="Profile" asp-action="Index" class="btn btn-sm btn-outline-primary">Completar perfil</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card card-stat h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h6 text-muted">Checklist</h2>
+                <div class="display-6">@Model.ChecklistPercent%</div>
+                <div class="progress my-2" role="progressbar" aria-label="Checklist" aria-valuenow="@Model.ChecklistPercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" style="width: @Model.ChecklistPercent%"></div>
+                </div>
+                <a asp-controller="Checklist" asp-action="Index" class="btn btn-sm btn-outline-primary">Ver checklist</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card card-stat h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h6 text-muted">Último presupuesto</h2>
+                @if (Model.LastBudgetDate == null)
+                {
+                    <p class="text-muted mb-2">Todavía no guardaste ningún presupuesto.</p>
+                    <a asp-controller="Budget" asp-action="Index" class="btn btn-sm btn-primary">Calcular mi presupuesto</a>
+                }
+                else
+                {
+                    @* Pagos y fondos se muestran por separado: nunca se suman *@
+                    <p class="mb-1">💳 Lo que pagarás: <strong>€ @Model.LastBudgetPaymentsEur!.Value.ToString("N2")</strong></p>
+                    <p class="mb-1">🏦 Fondos a demostrar: <strong>€ @Model.LastBudgetFundsEur!.Value.ToString("N2")</strong></p>
+                    <p class="small text-muted mb-0">Guardado el @Model.LastBudgetDate.Value.ToString("dd/MM/yyyy")</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 mb-3">Accesos rápidos</h2>
+<div class="d-flex flex-wrap gap-2">
+    <a asp-controller="Budget" asp-action="Index" class="btn btn-outline-primary">💶 Calcular presupuesto</a>
+    <a asp-controller="Checklist" asp-action="Index" class="btn btn-outline-primary">✅ Mi checklist</a>
+    <a asp-controller="Documents" asp-action="Index" class="btn btn-outline-primary">📄 Mis documentos</a>
+    <a asp-controller="AdvisorRequests" asp-action="Create" class="btn btn-outline-primary">🤝 Contactar asesor</a>
+</div>
