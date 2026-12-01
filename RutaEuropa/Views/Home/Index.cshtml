@@ -1,64 +1,52 @@
 ﻿@{
     ViewData["Title"] = "Inicio";
     bool isLoggedIn = User.Identity?.IsAuthenticated == true;
+    var features = new[]
+    {
+        (Title: "Presupuesto claro", Text: "Separa lo que pagarás de los fondos que debes demostrar. Nunca se mezclan.", Icon: "calculator", Color: "green"),
+        (Title: "Plan de viaje personalizado", Text: "Requisitos según tu perfil, antes del viaje y después de llegar.", Icon: "checklist", Color: "blue"),
+        (Title: "Tus documentos", Text: "Controla qué tienes pendiente, en proceso o listo.", Icon: "file", Color: "purple"),
+        (Title: "Asesor de la agencia", Text: "¿Un caso especial? Envía tu consulta y te contactamos.", Icon: "headset", Color: "orange")
+    };
 }
 
-<section class="hero p-4 p-md-5 mb-4">
-    <h1 class="display-6 fw-bold">Estudia inglés en Irlanda, paso a paso</h1>
-    <p class="lead">
-        <strong>Ruta Europa</strong> reúne en un solo lugar lo que un estudiante boliviano necesita saber
-        para viajar a Irlanda a estudiar inglés: cuánto cuesta, qué documentos preparar y en qué orden.
-    </p>
-    @if (isLoggedIn)
-    {
-        <a class="btn btn-primary btn-lg" asp-controller="Dashboard" asp-action="Index">Ir a mi dashboard</a>
-    }
-    else
-    {
-        <a class="btn btn-primary btn-lg me-2" asp-controller="Access" asp-action="Register">Registrarme gratis</a>
-        <a class="btn btn-outline-primary btn-lg" asp-controller="Access" asp-action="Login">Ya tengo cuenta</a>
-    }
+<section class="hero-banner mb-4">
+    <div class="hero-text">
+        <h1 class="hero-title">Tu sueño de estudiar en <span class="accent">Irlanda</span>, más cerca que nunca</h1>
+        <p class="hero-lead">
+            <strong>Ruta Europa</strong> reúne lo que un estudiante boliviano necesita para estudiar inglés en Irlanda:
+            cuánto cuesta, qué documentos preparar y en qué orden.
+        </p>
+        @if (isLoggedIn)
+        {
+            <a class="btn btn-primary btn-pill btn-lg" asp-controller="Dashboard" asp-action="Index">Ir a mi inicio <partial name="_Icon" model='"arrow-right"' /></a>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary btn-pill btn-lg" asp-controller="Access" asp-action="Register">Registrarme gratis <partial name="_Icon" model='"arrow-right"' /></a>
+                <a class="btn btn-light btn-pill btn-lg border" asp-controller="Access" asp-action="Login">Ya tengo cuenta</a>
+            </div>
+        }
+    </div>
+    <div class="hero-art"><partial name="_HeroArt" /></div>
+    <div class="hero-tagline d-none d-md-block">Study · Travel · Grow <span class="shamrock">☘</span></div>
 </section>
 
-<h2 class="h4 mb-3">¿A quién va dirigido?</h2>
-<p>
-    A ciudadanos <strong>bolivianos</strong> que quieren estudiar <strong>inglés en Irlanda</strong>
-    y necesitan información clara y organizada para planificar su viaje.
-</p>
-
-<div class="row g-3 my-3">
-    <div class="col-md-6 col-lg-3">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body">
-                <h3 class="h6">💶 Presupuesto claro</h3>
-                <p class="small mb-0">Separa <strong>lo que pagarás</strong> de <strong>los fondos que debes demostrar</strong>. Nunca se mezclan.</p>
+<h2 class="page-title h4 mb-3">Todo tu proceso en un solo lugar</h2>
+<div class="row g-3 mb-4">
+    @foreach (var f in features)
+    {
+        <div class="col-sm-6 col-xl-3">
+            <div class="re-card quick-card">
+                <span class="icon-bubble bubble-@f.Color"><partial name="_Icon" model="f.Icon" /></span>
+                <span>
+                    <h3>@f.Title</h3>
+                    <p>@f.Text</p>
+                </span>
             </div>
         </div>
-    </div>
-    <div class="col-md-6 col-lg-3">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body">
-                <h3 class="h6">✅ Checklist personalizado</h3>
-                <p class="small mb-0">Requisitos según tu perfil, <strong>antes del viaje</strong> y <strong>después de llegar</strong>.</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6 col-lg-3">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body">
-                <h3 class="h6">📄 Tus documentos</h3>
-                <p class="small mb-0">Lleva el control de qué documentos tienes pendientes, en proceso o listos.</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6 col-lg-3">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body">
-                <h3 class="h6">🤝 Asesor de la agencia</h3>
-                <p class="small mb-0">¿Tienes un caso especial? Envía tu consulta y un asesor te contactará.</p>
-            </div>
-        </div>
-    </div>
+    }
 </div>
 
 <div class="alert alert-warning small">

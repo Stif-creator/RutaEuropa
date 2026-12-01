@@ -1,0 +1,28 @@
+@model RutaEuropa.Models.ViewModels.DocumentFormViewModel
+@using RutaEuropa.Models.Enums
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<div class="row g-3">
+    <div class="col-md-8">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="Ej.: Pasaporte, extracto bancario…" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<DocumentStatus>()" class="form-select"></select>
+        <span asp-validation-for="Status" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="RequirementId" class="form-label"></label>
+        <select asp-for="RequirementId" asp-items="Model.Requirements" class="form-select">
+            <option value="">— Ninguno —</option>
+        </select>
+        <div class="form-text">Opcional: el requisito de tu checklist al que corresponde este documento.</div>
+        <span asp-validation-for="RequirementId" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Ej.: pedir cita en el banco el lunes"></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+</div>

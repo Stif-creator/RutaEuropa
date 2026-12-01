@@ -1,0 +1,28 @@
+@model RutaEuropa.Models.ViewModels.VerificationBadgeViewModel
+@* Insignia reutilizable: "⚠ Sin verificar" o "✔ Verificado el dd/MM/yyyy · Fuente: X" *@
+@if (!Model.HasVerificationInfo)
+{
+    <span class="badge text-bg-light border">Precio de la agencia</span>
+}
+else if (Model.LastVerifiedDate == null)
+{
+    <span class="badge text-bg-warning">⚠ Sin verificar</span>
+}
+else
+{
+    <span class="badge text-bg-success">✔ Verificado el @Model.LastVerifiedDate.Value.ToString("dd/MM/yyyy")</span>
+    @if (!string.IsNullOrEmpty(Model.SourceName))
+    {
+        <span class="small d-block">
+            Fuente:
+            @if (!string.IsNullOrEmpty(Model.SourceUrl))
+            {
+                <a href="@Model.SourceUrl" target="_blank" rel="noopener noreferrer">@Model.SourceName ↗</a>
+            }
+            else
+            {
+                @Model.SourceName
+            }
+        </span>
+    }
+}

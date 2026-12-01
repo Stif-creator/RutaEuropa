@@ -1,0 +1,19 @@
+@model RutaEuropa.Models.Course
+@using RutaEuropa.Models.ViewModels
+@* Datos del curso, reutilizados en Details y Delete. *@
+<dl class="row">
+    <dt class="col-sm-4">Escuela</dt>
+    <dd class="col-sm-8">@Model.SchoolName</dd>
+    <dt class="col-sm-4">Ciudad</dt>
+    <dd class="col-sm-8">@Model.City</dd>
+    <dt class="col-sm-4">Horas por semana</dt>
+    <dd class="col-sm-8">@Model.WeeklyHours</dd>
+    <dt class="col-sm-4">Precio por semana</dt>
+    <dd class="col-sm-8">€ @Model.WeeklyPriceEur.ToString("N2")</dd>
+    <dt class="col-sm-4">Descripción</dt>
+    <dd class="col-sm-8">@(Model.Description ?? "—")</dd>
+    <dt class="col-sm-4">Verificación</dt>
+    <dd class="col-sm-8"><partial name="_VerificationBadge" model="VerificationBadgeViewModel.From(Model.LastVerifiedDate, Model.OfficialSource)" /></dd>
+    <dt class="col-sm-4">Estado</dt>
+    <dd class="col-sm-8">@(Model.IsActive ? "✅ Activo" : "⛔ Inactivo")</dd>
+</dl>

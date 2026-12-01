@@ -1,0 +1,52 @@
+@model List<RutaEuropa.Models.ViewModels.BudgetSummaryViewModel>
+@{
+    ViewData["Title"] = "Mis presupuestos";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="page-title">Mis presupuestos</h1>
+    <a asp-action="Index" class="btn btn-primary">💶 Nuevo cálculo</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Todavía no guardaste ningún presupuesto. <a asp-action="Index">Calcula el primero</a>.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Curso</th>
+                    <th class="text-end">Semanas</th>
+                    <th class="text-end">💳 Pagos (EUR)</th>
+                    <th class="text-end">🏦 Fondos (EUR)</th>
+                    <th class="text-end">Conceptos</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@b.CourseName</td>
+                        <td class="text-end">@b.Weeks</td>
+                        <td class="text-end">@b.TotalPaymentsEur.ToString("N2")</td>
+                        <td class="text-end">@b.TotalFundsEur.ToString("N2")</td>
+                        <td class="text-end">@b.LineCount</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@b.BudgetEstimateId" class="btn btn-sm btn-outline-primary">Ver</a>
+                            <a asp-action="ExportCsv" asp-route-id="@b.BudgetEstimateId" class="btn btn-sm btn-outline-secondary">CSV</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">Pagos y fondos se muestran en columnas separadas: no se suman.</p>
+}

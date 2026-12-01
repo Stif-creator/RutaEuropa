@@ -1,0 +1,19 @@
+@model RutaEuropa.Models.Requirement
+@{
+    ViewData["Title"] = "Detalle del requisito";
+    int usage = (int)ViewBag.UsageCount;
+}
+
+<h1 class="page-title mb-3">@Model.Title</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <partial name="_RequirementInfo" model="Model" />
+        <p class="small text-muted mb-0">En uso en <strong>@usage</strong> checklist(s) o documento(s) de estudiantes.</p>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.RequirementId" class="btn btn-primary">Editar</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>

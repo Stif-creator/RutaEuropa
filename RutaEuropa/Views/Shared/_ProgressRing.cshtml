@@ -1,0 +1,8 @@
+@model int
+@* Anillo de progreso hecho solo con CSS (conic-gradient). El modelo es el porcentaje 0–100. *@
+@{
+    int pct = Math.Clamp(Model, 0, 100);
+}
+<div class="progress-ring" style="--pct: @pct" role="img" aria-label="@pct% completado">
+    <span>@pct%</span>
+</div>

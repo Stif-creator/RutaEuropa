@@ -1,0 +1,19 @@
+@model RutaEuropa.Models.UserDocument
+@{
+    ViewData["Title"] = "Eliminar documento";
+}
+
+<h1 class="page-title mb-3">¿Eliminar "@Model.Name"?</h1>
+
+<div class="re-card mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Estado</dt><dd class="col-sm-9"><partial name="_DocumentStatus" model="Model.Status" /></dd>
+        <dt class="col-sm-3">Requisito</dt><dd class="col-sm-9">@(Model.Requirement?.Title ?? "—")</dd>
+        <dt class="col-sm-3">Notas</dt><dd class="col-sm-9">@(Model.Notes ?? "—")</dd>
+    </dl>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.UserDocumentId" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">Eliminar</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+</form>

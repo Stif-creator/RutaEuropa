@@ -1,0 +1,128 @@
+@model RutaEuropa.Services.ChecklistSnapshot
+@using RutaEuropa.Models.Enums
+@using RutaEuropa.Models.ViewModels
+@using RutaEuropa.Services
+@{
+    ViewData["Title"] = "Mi plan de viaje";
+    string tab = (string)ViewBag.Tab;
+    int total = Model.Percent();
+    var stages = new[]
+    {
+        (Key: "pre", Stage: RequirementStage.PreTravel, Title: "Antes del viaje", Icon: "plane"),
+        (Key: "post", Stage: RequirementStage.PostArrival, Title: "Después de llegar", Icon: "map-pin")
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Mi plan de viaje</h1>
+        <p class="page-subtitle">Los requisitos que te corresponden según tu perfil, en orden.</p>
+    </div>
+    <a asp-controller="Documents" asp-action="Index" class="btn btn-outline-primary">
+        <partial name="_Icon" model='"file"' /> Mis documentos
+    </a>
+</div>
+
+<div class="alert alert-warning small">
+    ⚠ <strong>Información orientativa:</strong> verifica cada requisito en la fuente oficial antes de hacer un trámite.
+    Ruta Europa no garantiza resultados migratorios.
+</div>
+
+@if (Model.Profile?.BirthDate == null)
+{
+    <div class="alert alert-info small">
+        ℹ Completa tu <a asp-controller="Profile" asp-action="Edit">fecha de nacimiento</a> para saber si te aplican requisitos para menores de edad.
+    </div>
+}
+
+@* ---------- Progreso ---------- *@
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="re-card h-100 d-flex align-items-center gap-3">
+            <partial name="_ProgressRing" model="total" />
+            <div>
+                <div class="fw-semibold">Progreso global</div>
+                <div class="small text-muted">@Model.CompletedCount() de @Model.TotalCount() requisitos</div>
+            </div>
+        </div>
+    </div>
+    @foreach (var s in stages)
+    {
+        int pct = Model.Percent(s.Stage);
+        <div class="col-md-4">
+            <div class="re-card h-100">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-semibold">@s.Title</span>
+                    <span class="small text-muted">@Model.CompletedCount(s.Stage)/@Model.TotalCount(s.Stage)</span>
+                </div>
+                <div class="progress" role="progressbar" aria-label="@s.Title" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" style="width: @pct%"></div>
+                </div>
+                <div class="small text-muted mt-1">@pct%</div>
+            </div>
+        </div>
+    }
+</div>
+
+@* ---------- Pestañas ---------- *@
+<ul class="nav nav-tabs re-tabs" role="tablist">
+    @foreach (var s in stages)
+    {
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(tab == s.Key ? "active" : "")" id="tab-@s.Key" data-bs-toggle="tab" data-bs-target="#pane-@s.Key"
+                    type="button" role="tab" aria-controls="pane-@s.Key" aria-selected="@(tab == s.Key ? "true" : "false")">
+                <partial name="_Icon" model="s.Icon" /> @s.Title
+                <span class="badge rounded-pill text-bg-light border ms-1">@Model.CompletedCount(s.Stage)/@Model.TotalCount(s.Stage)</span>
+            </button>
+        </li>
+    }
+</ul>
+
+<div class="tab-content re-tab-content">
+    @foreach (var s in stages)
+    {
+        var items = Model.Applicable.Where(r => r.Stage == s.Stage).ToList();
+        <div class="tab-pane fade @(tab == s.Key ? "show active" : "")" id="pane-@s.Key" role="tabpanel" aria-labelledby="tab-@s.Key">
+            @if (!items.Any())
+            {
+                <p class="text-muted p-3 mb-0">No hay requisitos en esta etapa.</p>
+            }
+            @foreach (var r in items)
+            {
+                bool done = Model.CompletedIds.Contains(r.RequirementId);
+                string? reason = RequirementEngine.Reason(r.Condition);
+                <div class="checklist-item @(done ? "is-done" : "")" id="req-@r.RequirementId">
+                    @* Cada casilla es un pequeño formulario POST (con token). Al marcarla se envía sola. *@
+                    <form asp-action="Toggle" method="post" class="checklist-check">
+                        <input type="hidden" name="requirementId" value="@r.RequirementId" />
+                        <input type="hidden" name="tab" value="@s.Key" />
+                        <input type="hidden" name="completed" value="@(done ? "false" : "true")" />
+                        <button type="submit" class="check-btn" aria-pressed="@(done ? "true" : "false")"
+                                aria-label="@(done ? "Desmarcar" : "Marcar como completado"): @r.Title"
+                                title="@(done ? "Desmarcar" : "Marcar como completado")">
+                            @if (done)
+                            {
+                                <partial name="_Icon" model='"check"' />
+                            }
+                        </button>
+                    </form>
+                    <div class="flex-grow-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="checklist-title">@r.SortOrder. @r.Title</span>
+                            <span class="badge @(r.IsMandatory ? "bg-danger-subtle text-danger-emphasis" : "text-bg-light border")">@(r.IsMandatory ? "Obligatorio" : "Opcional")</span>
+                            @if (reason != null)
+                            {
+                                <span class="badge bg-info-subtle text-info-emphasis">@reason</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(r.Description))
+                        {
+                            <p class="small text-muted mb-1 mt-1">@r.Description</p>
+                        }
+                        <partial name="_VerificationBadge" model="VerificationBadgeViewModel.From(r.LastVerifiedDate, r.OfficialSource)" />
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

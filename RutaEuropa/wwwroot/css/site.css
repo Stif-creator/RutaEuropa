@@ -1,74 +1,325 @@
-/* ===== Ruta Europa — estilos propios mínimos (todo lo demás es Bootstrap) ===== */
+/* =====================================================================
+   Ruta Europa — estilos propios (todo lo demás es Bootstrap 5.3)
+   Paleta: azul marino (barra lateral), verde Irlanda (acciones), azul (activo)
+   ===================================================================== */
 
 :root {
-  --re-primary: #0b5d3b;      /* verde "Irlanda" */
-  --re-primary-dark: #08432b;
+  --re-navy: #14233d;
+  --re-navy-2: #1c2f50;
+  --re-blue: #2f6fe4;
+  --re-green: #12804a;
+  --re-green-dark: #0d6439;
+  --re-green-soft: #e8f5ee;
+  --re-bg: #f4f6fa;
+  --re-border: #e5e9f0;
+  --re-text: #1d2433;
+  --re-muted: #6b7486;
+  --re-radius: 14px;
+  --re-shadow: 0 1px 2px rgba(20, 35, 61, .04), 0 4px 16px rgba(20, 35, 61, .06);
+  --sidebar-width: 250px;
+
+  /* Bootstrap usa estas variables en enlaces, tablas, etc. */
+  --bs-body-font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bs-body-color: var(--re-text);
+  --bs-link-color-rgb: 18, 128, 74;
+  --bs-link-hover-color-rgb: 13, 100, 57;
+  --bs-border-radius: .6rem;
 }
 
-html {
-  font-size: 14px;
-}
+html { font-size: 15px; }
+@media (min-width: 768px) { html { font-size: 16px; } }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
+body { background: var(--re-bg); color: var(--re-text); }
+
+/* ---------- Botones y formularios (verde de la marca) ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--re-green);
+  --bs-btn-border-color: var(--re-green);
+  --bs-btn-hover-bg: var(--re-green-dark);
+  --bs-btn-hover-border-color: var(--re-green-dark);
+  --bs-btn-active-bg: var(--re-green-dark);
+  --bs-btn-active-border-color: var(--re-green-dark);
+  --bs-btn-disabled-bg: var(--re-green);
+  --bs-btn-disabled-border-color: var(--re-green);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--re-green);
+  --bs-btn-border-color: var(--re-green);
+  --bs-btn-hover-bg: var(--re-green);
+  --bs-btn-hover-border-color: var(--re-green);
+  --bs-btn-active-bg: var(--re-green-dark);
+  --bs-btn-active-border-color: var(--re-green-dark);
+}
+.btn { border-radius: .6rem; font-weight: 500; }
+.btn .icon { width: 1.05em; height: 1.05em; vertical-align: -.15em; }
+.btn-pill { border-radius: 999px; padding: .6rem 1.4rem; }
+
+.form-control:focus, .form-select:focus, .form-check-input:focus, .btn:focus-visible {
+  border-color: var(--re-green);
+  box-shadow: 0 0 0 .2rem rgba(18, 128, 74, .25);
+}
+.form-check-input:checked { background-color: var(--re-green); border-color: var(--re-green); }
+
+.bg-re-primary { background-color: var(--re-green) !important; color: #fff; }
+.text-re-green { color: var(--re-green) !important; }
+
+/* ---------- Íconos SVG (_Icon.cshtml) ---------- */
+.icon { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+
+/* ---------- Logo ---------- */
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: #fff; }
+.brand-mark { width: 44px; height: 44px; color: #fff; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-name { font-size: 1.35rem; font-weight: 600; letter-spacing: .2px; }
+.brand-tagline { font-size: .75rem; opacity: .85; }
+.shamrock { color: #3cb371; }
+.brand-dark { color: var(--re-navy); }
+.brand-dark .brand-mark { color: var(--re-navy); }
+
+/* =====================================================================
+   Vista con sesión: barra lateral + contenido
+   ===================================================================== */
+.app-shell { display: flex; min-height: 100vh; }
+
+.sidebar-wrap { background: var(--re-navy); }
+@media (min-width: 992px) {
+  .sidebar-wrap {
+    width: var(--sidebar-width);
+    flex-shrink: 0;
+    position: sticky; top: 0; height: 100vh;
   }
 }
+/* En celular la barra es un "offcanvas" (panel que se desliza) con fondo azul marino */
+.sidebar.offcanvas-lg { --bs-offcanvas-bg: var(--re-navy); --bs-offcanvas-width: 270px; color: #fff; }
+.sidebar-inner {
+  display: flex; flex-direction: column; height: 100%;
+  padding: 1.5rem 1rem 1rem; width: 100%;
+  overflow-y: auto;
+}
+.sidebar .brand { padding: 0 .5rem 1.5rem; }
 
-/* El pie de página queda siempre abajo aunque la página tenga poco contenido */
-body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+.sidebar-nav { display: flex; flex-direction: column; gap: .25rem; }
+.sidebar-link {
+  display: flex; align-items: center; gap: .85rem;
+  padding: .7rem 1rem; border-radius: 10px;
+  color: rgba(255, 255, 255, .85); text-decoration: none; font-weight: 500;
+  background: none; border: 0; text-align: left;
+  transition: background-color .15s, color .15s;
+}
+.sidebar-link:hover { background: var(--re-navy-2); color: #fff; }
+.sidebar-link.active { background: var(--re-blue); color: #fff; box-shadow: 0 4px 12px rgba(47, 111, 228, .35); }
+.sidebar-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.sidebar-bottom { margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .12); }
+
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.topbar {
+  display: flex; align-items: center; gap: .75rem;
+  padding: .75rem 1.5rem; background: #fff; border-bottom: 1px solid var(--re-border);
+  position: sticky; top: 0; z-index: 1020;
+}
+.topbar-title { font-weight: 600; color: var(--re-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-icon { border: 0; padding: .35rem; color: var(--re-navy); }
+.btn-icon .icon { width: 1.5rem; height: 1.5rem; }
+
+.user-chip {
+  display: flex; align-items: center; gap: .6rem;
+  background: none; border: 0; padding: .25rem .5rem; border-radius: 999px;
+  font-weight: 600; color: var(--re-text);
+}
+.user-chip:hover { background: var(--re-bg); }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--re-navy); color: #fff; font-size: .9rem; font-weight: 600;
 }
 
-body > .container {
-  flex: 1 0 auto;
+.app-content { flex: 1; padding: 1.5rem; }
+@media (min-width: 992px) { .app-content { padding: 1.75rem 2rem; } }
+
+/* ---------- Pie de página ---------- */
+.app-footer { padding: 0 1.5rem 1.5rem; }
+@media (min-width: 992px) { .app-footer { padding: 0 2rem 1.5rem; } }
+.footer-band {
+  display: flex; align-items: center; gap: .75rem;
+  padding: 1rem 1.5rem; border-radius: var(--re-radius);
+  background: linear-gradient(90deg, var(--re-green-soft) 0%, #f0f7f3 60%, #dff0e6 100%);
+  color: var(--re-navy);
+  /* silueta de ciudad dibujada con SVG en el fondo, a la derecha */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60'%3E%3Cpath fill='%2312804a' fill-opacity='.18' d='M0 60V44h20v-8h12v8h14V30l8-6 8 6v30h10V38h18v22h8V20h4V10h4v10h4v40h12V34l10-8 10 8v26h10V40h22v20h6V28h6v-8h6v8h6v32h12V36h8v-6h4v6h8v24h16V30l12-10 12 10v30h8V42h20v18h10V24h4V14h2v10h4v36h14V40h16v20h20V36h10v24z'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, var(--re-green-soft) 0%, #f0f7f3 60%, #dff0e6 100%);
+  background-repeat: no-repeat; background-position: right bottom, 0 0; background-size: 55% auto, 100% 100%;
+}
+.footer-band .shamrock { font-size: 1.6rem; }
+.legal { color: var(--re-muted); margin: .75rem .25rem 0; }
+
+/* =====================================================================
+   Piezas de contenido
+   ===================================================================== */
+.page-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+  gap: 1rem; margin-bottom: 1.25rem;
+}
+.page-title { font-size: 1.6rem; font-weight: 700; color: var(--re-navy); margin: 0; }
+.page-subtitle { color: var(--re-muted); margin: .25rem 0 0; }
+
+/* Tarjeta base: se aplica también a las .card de Bootstrap para que todo se vea igual */
+.re-card, .card {
+  background: #fff; border: 1px solid var(--re-border);
+  border-radius: var(--re-radius); box-shadow: var(--re-shadow);
+}
+.re-card { padding: 1.25rem; }
+.card.shadow-sm { box-shadow: var(--re-shadow) !important; }
+.card-header:first-child { border-radius: calc(var(--re-radius) - 1px) calc(var(--re-radius) - 1px) 0 0; }
+
+.card-title-row { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.card-title-row h2 { font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--re-navy); }
+.card-title-row .link-more { margin-left: auto; font-size: .875rem; text-decoration: none; color: var(--re-blue); font-weight: 500; }
+
+.stat-number { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.card-stat .display-6 { font-weight: 700; color: var(--re-navy); }
+a.card:hover { border-color: #c9d3e3; }
+
+.error-code {
+  font-size: 4.5rem; font-weight: 800; line-height: 1;
+  color: var(--re-green); opacity: .85; margin-bottom: .5rem;
 }
 
-.bg-re-primary {
-  background-color: var(--re-primary) !important;
+.empty-icon .icon { width: 3rem; height: 3rem; color: var(--re-muted); margin-bottom: .75rem; }
+
+/* Tablas más aireadas */
+.table { --bs-table-bg: transparent; }
+.table > thead th { color: var(--re-muted); font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .3px; border-bottom-width: 1px; }
+.re-card .table > :not(caption) > * > * { padding: .8rem 1rem; }
+
+.alert { border-radius: .8rem; }
+
+/* ---------- Banner principal (dashboard y portada) ---------- */
+.hero-banner {
+  position: relative; overflow: hidden;
+  border-radius: var(--re-radius);
+  background: linear-gradient(100deg, #ffffff 0%, #f5f9ff 38%, #dbe9fb 62%, #a9c8ee 100%);
+  border: 1px solid var(--re-border);
+  min-height: 300px;
+  display: flex; align-items: center;
+}
+.hero-text { position: relative; z-index: 2; padding: 2rem; max-width: 560px; }
+@media (min-width: 992px) { .hero-text { padding: 2.5rem 3rem; } }
+.hero-title { font-size: clamp(1.7rem, 3.2vw, 2.6rem); font-weight: 800; line-height: 1.15; color: var(--re-navy); }
+.hero-title .accent { color: var(--re-green); }
+.hero-lead { font-size: 1.1rem; color: #3b4558; margin: 1rem 0 1.5rem; }
+.hero-art {
+  position: absolute; right: 0; bottom: 0; height: 100%; width: 62%;
+  z-index: 1; pointer-events: none;
+  /* Se desvanece hacia la izquierda para fundirse con el fondo del banner */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+}
+.hero-art svg { width: 100%; height: 100%; }
+/* En pantallas chicas la ilustración se aclara para que el texto se lea bien */
+@media (max-width: 767.98px) {
+  .hero-art { width: 100%; opacity: .25; }
+}
+.hero-tagline {
+  position: absolute; right: 1.5rem; bottom: 1rem; z-index: 2;
+  font-family: "Segoe Script", "Brush Script MT", cursive; font-size: 1.35rem; color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .35);
 }
 
-.btn-primary {
-  background-color: var(--re-primary);
-  border-color: var(--re-primary);
+/* ---------- Tarjetas de acceso rápido ---------- */
+.quick-card {
+  display: flex; align-items: center; gap: 1rem; height: 100%;
+  padding: 1.1rem 1.25rem; text-decoration: none; color: inherit;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
 }
+.quick-card:hover { transform: translateY(-2px); border-color: #c9d3e3; color: inherit; }
+.quick-card:focus-visible { outline: 3px solid var(--re-blue); outline-offset: 2px; }
+.quick-card h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .2rem; color: var(--re-navy); }
+.quick-card p { font-size: .875rem; color: var(--re-muted); margin: 0; }
+.quick-card .chev { margin-left: auto; color: var(--re-muted); }
 
-.btn-primary:hover, .btn-primary:focus {
-  background-color: var(--re-primary-dark);
-  border-color: var(--re-primary-dark);
+.icon-bubble {
+  width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
 }
+.icon-bubble .icon { width: 28px; height: 28px; }
+.bubble-blue   { background: #e3edfd; color: #2f6fe4; }
+.bubble-green  { background: #def3e7; color: #12804a; }
+.bubble-purple { background: #ebe6fb; color: #6c4fd6; }
+.bubble-orange { background: #fdeedd; color: #e07b12; }
 
-.btn-outline-primary {
-  color: var(--re-primary);
-  border-color: var(--re-primary);
+/* ---------- Anillo de progreso (_ProgressRing.cshtml) ---------- */
+.progress-ring {
+  --size: 120px;
+  width: var(--size); height: var(--size); border-radius: 50%; flex-shrink: 0;
+  background: conic-gradient(var(--re-green) calc(var(--pct) * 1%), #e8ecf2 0);
+  display: grid; place-items: center;
 }
+.progress-ring span {
+  width: calc(var(--size) - 22px); height: calc(var(--size) - 22px); border-radius: 50%;
+  background: #fff; display: grid; place-items: center;
+  font-size: 1.6rem; font-weight: 700; color: var(--re-navy);
+}
+.re-card .progress-ring { --size: 96px; }
+.re-card .progress-ring span { font-size: 1.3rem; }
+.progress-lg .progress-ring { --size: 130px; }
+.progress-lg .progress-ring span { font-size: 1.8rem; }
 
-.btn-outline-primary:hover {
-  background-color: var(--re-primary);
-  border-color: var(--re-primary);
+.steps { list-style: none; padding: 0; margin: 0; }
+.steps li { display: flex; align-items: center; gap: .55rem; padding: .25rem 0; color: #3b4558; }
+.step-dot {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid #b8c0cc; background: #fff;
 }
+.step-dot.done { background: var(--re-green); border-color: var(--re-green); color: #fff; }
+.step-dot .icon { width: 12px; height: 12px; stroke-width: 3; }
 
-a {
-  color: var(--re-primary);
+/* ---------- Tarjeta de ayuda ---------- */
+.help-card {
+  background: linear-gradient(135deg, #eaf6ef 0%, #dcefe4 100%);
+  border-color: #cfe6d9; position: relative; overflow: hidden;
 }
+.help-card .help-art { position: absolute; right: -10px; bottom: -10px; width: 140px; opacity: .9; }
 
-.navbar-dark .nav-link, .navbar-dark .navbar-text {
-  color: rgba(255, 255, 255, .9);
+/* ---------- Checklist ---------- */
+.re-tabs { border-bottom: 0; gap: .25rem; }
+.re-tabs .nav-link {
+  border: 1px solid var(--re-border); border-bottom: 0; background: #eef1f6;
+  color: var(--re-muted); font-weight: 600; border-radius: .8rem .8rem 0 0;
+  display: flex; align-items: center; gap: .5rem;
 }
+.re-tabs .nav-link.active { background: #fff; color: var(--re-navy); }
+.re-tab-content {
+  background: #fff; border: 1px solid var(--re-border);
+  border-radius: 0 var(--re-radius) var(--re-radius) var(--re-radius);
+  box-shadow: var(--re-shadow);
+}
+.checklist-item {
+  display: flex; gap: 1rem; padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--re-border);
+  scroll-margin-top: 90px; /* al volver con #req-5 no queda tapado por la barra superior */
+}
+.checklist-item:last-child { border-bottom: 0; }
+.checklist-item.is-done .checklist-title { text-decoration: line-through; color: var(--re-muted); }
+.checklist-title { font-weight: 600; }
+.check-btn {
+  width: 28px; height: 28px; border-radius: 8px; margin-top: .1rem;
+  border: 2px solid #b8c0cc; background: #fff; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.check-btn:hover { border-color: var(--re-green); }
+.is-done .check-btn { background: var(--re-green); border-color: var(--re-green); }
+.check-btn .icon { width: 18px; height: 18px; stroke-width: 3; }
 
-.btn:focus, .btn:active:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(11, 93, 59, .5);
-}
-
-/* Portada */
-.hero {
-  background: linear-gradient(135deg, #e8f5ee 0%, #fff7e6 100%);
-  border-radius: 1rem;
-}
-
-/* Tarjetas del dashboard */
-.card-stat .display-6 {
-  font-weight: 600;
-}
+/* =====================================================================
+   Vista pública
+   ===================================================================== */
+.public-nav { background: #fff; border-bottom: 1px solid var(--re-border); margin-bottom: 1.5rem; }
+.public-nav .navbar { padding: .75rem 0; }
+.public-nav .nav-link { font-weight: 500; color: var(--re-navy); }
+.public-content { min-height: 60vh; padding-bottom: 1.5rem; }
+.public-body .app-footer { padding-left: calc(var(--bs-gutter-x) * .5); padding-right: calc(var(--bs-gutter-x) * .5); }
+.auth-card { max-width: 460px; margin: 1rem auto; }

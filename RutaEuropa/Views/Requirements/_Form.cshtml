@@ -1,0 +1,60 @@
+@model RutaEuropa.Models.ViewModels.RequirementFormViewModel
+@using RutaEuropa.Models.Enums
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<div class="row g-3">
+    <div class="col-md-8">
+        <label asp-for="Requirement.Title" class="form-label"></label>
+        <input asp-for="Requirement.Title" class="form-control" />
+        <span asp-validation-for="Requirement.Title" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Requirement.SortOrder" class="form-label"></label>
+        <input asp-for="Requirement.SortOrder" class="form-control" />
+        <div class="form-text">Posición dentro de su etapa (1, 2, 3…).</div>
+        <span asp-validation-for="Requirement.SortOrder" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Requirement.Stage" class="form-label"></label>
+        <select asp-for="Requirement.Stage" asp-items="Html.GetEnumSelectList<RequirementStage>()" class="form-select"></select>
+        <span asp-validation-for="Requirement.Stage" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Requirement.Condition" class="form-label"></label>
+        <select asp-for="Requirement.Condition" asp-items="Html.GetEnumSelectList<RequirementCondition>()" class="form-select"></select>
+        <div class="form-text">Decide a qué estudiantes se les muestra (según su perfil).</div>
+        <span asp-validation-for="Requirement.Condition" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Requirement.Description" class="form-label"></label>
+        <textarea asp-for="Requirement.Description" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="Requirement.Description" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Requirement.OfficialSourceId" class="form-label"></label>
+        <select asp-for="Requirement.OfficialSourceId" asp-items="Model.Sources" class="form-select">
+            <option value="">— Sin fuente —</option>
+        </select>
+        <span asp-validation-for="Requirement.OfficialSourceId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Requirement.LastVerifiedDate" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="Requirement.LastVerifiedDate" class="form-control" />
+            <button type="button" class="btn btn-outline-success" data-today-target="@Html.IdFor(m => m.Requirement.LastVerifiedDate)">Marcar como verificado hoy</button>
+        </div>
+        <div class="form-text">Vacío = "⚠ Sin verificar".</div>
+        <span asp-validation-for="Requirement.LastVerifiedDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 d-flex flex-wrap gap-4">
+        <div class="form-check">
+            <input asp-for="Requirement.IsMandatory" class="form-check-input" />
+            <label asp-for="Requirement.IsMandatory" class="form-check-label"></label>
+        </div>
+        <div class="form-check">
+            <input asp-for="Requirement.IsActive" class="form-check-input" />
+            <label asp-for="Requirement.IsActive" class="form-check-label"></label>
+        </div>
+    </div>
+</div>

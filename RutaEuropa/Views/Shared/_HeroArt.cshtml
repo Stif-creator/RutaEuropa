@@ -1,0 +1,80 @@
+@* Ilustración del banner: río, edificios y un puente en forma de arpa (símbolo de Irlanda).
+   Es un SVG propio (vectores), así no dependemos de fotos con derechos de autor. *@
+<svg viewBox="0 0 600 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+    <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7aa6de" />
+            <stop offset=".7" stop-color="#d7e6f8" />
+        </linearGradient>
+        <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#5b84b6" />
+            <stop offset="1" stop-color="#2c4f7c" />
+        </linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#9cc3ea" />
+            <stop offset="1" stop-color="#3e6fa6" />
+        </linearGradient>
+        @* Se desvanece hacia la izquierda para que el texto del banner se lea bien *@
+        <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#000" />
+            <stop offset=".35" stop-color="#fff" />
+        </linearGradient>
+        <mask id="fadeMask"><rect width="600" height="300" fill="url(#fade)" /></mask>
+    </defs>
+
+    <g mask="url(#fadeMask)">
+        <rect width="600" height="300" fill="url(#sky)" />
+        <circle cx="520" cy="70" r="46" fill="#fff6d8" opacity=".55" />
+        <g fill="#fff" opacity=".8">
+            <ellipse cx="250" cy="60" rx="46" ry="12" />
+            <ellipse cx="285" cy="52" rx="30" ry="12" />
+            <ellipse cx="470" cy="38" rx="40" ry="10" />
+        </g>
+
+        @* Edificios del fondo *@
+        <g fill="#a9bbd3">
+            <rect x="150" y="170" width="40" height="80" />
+            <rect x="195" y="150" width="30" height="100" />
+            <rect x="230" y="175" width="45" height="75" />
+            <rect x="480" y="160" width="40" height="90" />
+            <rect x="525" y="140" width="35" height="110" />
+            <rect x="562" y="170" width="38" height="80" />
+        </g>
+        @* Edificios del frente, con ventanas *@
+        <g fill="#6d8bb0">
+            <rect x="120" y="195" width="55" height="57" />
+            <rect x="180" y="185" width="60" height="67" />
+            <rect x="245" y="200" width="50" height="52" />
+            <rect x="505" y="190" width="95" height="62" />
+        </g>
+        <g stroke="#dbe7f5" stroke-width="2" opacity=".7">
+            <line x1="125" y1="210" x2="170" y2="210" /><line x1="125" y1="225" x2="170" y2="225" /><line x1="125" y1="240" x2="170" y2="240" />
+            <line x1="185" y1="200" x2="235" y2="200" /><line x1="185" y1="215" x2="235" y2="215" /><line x1="185" y1="230" x2="235" y2="230" />
+            <line x1="510" y1="205" x2="595" y2="205" /><line x1="510" y1="220" x2="595" y2="220" /><line x1="510" y1="235" x2="595" y2="235" />
+        </g>
+        @* Edificio de vidrio inclinado *@
+        <polygon points="430,252 438,150 492,140 500,252" fill="url(#glass)" />
+        <ellipse cx="465" cy="145" rx="27" ry="7" fill="#c6dcf3" />
+
+        @* Río con reflejos *@
+        <rect x="0" y="252" width="600" height="48" fill="url(#river)" />
+        <g stroke="#a8c4e6" stroke-width="2" stroke-linecap="round" opacity=".6">
+            <line x1="140" y1="266" x2="190" y2="266" /><line x1="230" y1="278" x2="300" y2="278" />
+            <line x1="420" y1="270" x2="480" y2="270" /><line x1="520" y1="284" x2="580" y2="284" />
+        </g>
+
+        @* Puente en forma de arpa: mástil curvo + cables al tablero *@
+        <g stroke="#ffffff" stroke-linecap="round">
+            <line x1="300" y1="252" x2="600" y2="252" stroke-width="6" />
+            <path d="M330 252 Q 360 120 470 70" fill="none" stroke-width="7" />
+            <g stroke-width="1.6" opacity=".95">
+                <line x1="355" y1="180" x2="400" y2="252" />
+                <line x1="373" y1="150" x2="440" y2="252" />
+                <line x1="395" y1="123" x2="480" y2="252" />
+                <line x1="420" y1="100" x2="520" y2="252" />
+                <line x1="449" y1="81" x2="560" y2="252" />
+                <line x1="470" y1="70" x2="600" y2="252" />
+            </g>
+        </g>
+    </g>
+</svg>

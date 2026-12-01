@@ -1,0 +1,86 @@
+@model RutaEuropa.Models.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Editar perfil";
+}
+
+<h1 class="page-title mb-3">Editar mi perfil</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <form asp-action="Edit" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" class="form-control" autocomplete="tel" placeholder="+591 70000000" />
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="BirthDate" class="form-label"></label>
+                    <input asp-for="BirthDate" class="form-control" />
+                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="CityOfResidence" class="form-label"></label>
+                    <input asp-for="CityOfResidence" class="form-control" placeholder="Cochabamba" />
+                    <span asp-validation-for="CityOfResidence" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Occupation" class="form-label"></label>
+                    <input asp-for="Occupation" class="form-control" placeholder="Estudiante universitario" />
+                    <span asp-validation-for="Occupation" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="DesiredStartDate" class="form-label"></label>
+                    <input asp-for="DesiredStartDate" class="form-control" />
+                    <span asp-validation-for="DesiredStartDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CourseWeeks" class="form-label"></label>
+                    <input asp-for="CourseWeeks" class="form-control" />
+                    <div class="form-text">Entre 1 y 52. Se usará por defecto en la calculadora.</div>
+                    <span asp-validation-for="CourseWeeks" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="PreferredCourseId" class="form-label"></label>
+                    <select asp-for="PreferredCourseId" asp-items="Model.Courses" class="form-select">
+                        <option value="">— Sin elegir —</option>
+                    </select>
+                    <span asp-validation-for="PreferredCourseId" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input asp-for="HasPreviousVisaRefusal" class="form-check-input" />
+                        <label asp-for="HasPreviousVisaRefusal" class="form-check-label"></label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input asp-for="PlansToWork" class="form-check-input" />
+                        <label asp-for="PlansToWork" class="form-check-label"></label>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Notes" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

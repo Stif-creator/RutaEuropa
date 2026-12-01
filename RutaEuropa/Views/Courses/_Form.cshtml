@@ -1,0 +1,62 @@
+@model RutaEuropa.Models.ViewModels.CourseFormViewModel
+@* Campos del formulario de curso. Se reutiliza en Create y Edit. *@
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Course.Name" class="form-label"></label>
+        <input asp-for="Course.Name" class="form-control" />
+        <span asp-validation-for="Course.Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Course.SchoolName" class="form-label"></label>
+        <input asp-for="Course.SchoolName" class="form-control" />
+        <span asp-validation-for="Course.SchoolName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Course.City" class="form-label"></label>
+        <input asp-for="Course.City" class="form-control" />
+        <span asp-validation-for="Course.City" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Course.WeeklyHours" class="form-label"></label>
+        <input asp-for="Course.WeeklyHours" class="form-control" />
+        <span asp-validation-for="Course.WeeklyHours" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Course.WeeklyPriceEur" class="form-label"></label>
+        <input asp-for="Course.WeeklyPriceEur" class="form-control" />
+        <div class="form-text">Usa punto para los decimales (ej. 199.50).</div>
+        <span asp-validation-for="Course.WeeklyPriceEur" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Course.Description" class="form-label"></label>
+        <textarea asp-for="Course.Description" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Course.Description" class="text-danger small"></span>
+    </div>
+
+    @* ---- Verificación: de dónde sale el dato y cuándo se comprobó ---- *@
+    <div class="col-md-6">
+        <label asp-for="Course.OfficialSourceId" class="form-label"></label>
+        <select asp-for="Course.OfficialSourceId" asp-items="Model.Sources" class="form-select">
+            <option value="">— Sin fuente —</option>
+        </select>
+        <span asp-validation-for="Course.OfficialSourceId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Course.LastVerifiedDate" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="Course.LastVerifiedDate" class="form-control" />
+            <button type="button" class="btn btn-outline-success" data-today-target="@Html.IdFor(m => m.Course.LastVerifiedDate)">Marcar como verificado hoy</button>
+        </div>
+        <div class="form-text">Vacío = "⚠ Sin verificar".</div>
+        <span asp-validation-for="Course.LastVerifiedDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <div class="form-check">
+            <input asp-for="Course.IsActive" class="form-check-input" />
+            <label asp-for="Course.IsActive" class="form-check-label"></label>
+        </div>
+    </div>
+</div>

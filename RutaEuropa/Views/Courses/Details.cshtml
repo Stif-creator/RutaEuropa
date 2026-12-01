@@ -1,0 +1,20 @@
+@model RutaEuropa.Models.Course
+@using RutaEuropa.Models.ViewModels
+@{
+    ViewData["Title"] = "Detalle del curso";
+    int usage = (int)ViewBag.UsageCount;
+}
+
+<h1 class="page-title mb-3">@Model.Name</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <partial name="_CourseInfo" model="Model" />
+        <p class="small text-muted mb-0">En uso por <strong>@usage</strong> perfil(es) o presupuesto(s).</p>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.CourseId" class="btn btn-primary">Editar</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>

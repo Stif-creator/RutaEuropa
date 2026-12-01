@@ -1,18 +1,27 @@
 @{
     ViewData["Title"] = "Acceso denegado";
+    bool loggedIn = User.Identity?.IsAuthenticated == true;
+    bool isAdmin = User.IsInRole("Admin");
 }
 
 <div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6 text-center">
-        <div class="display-1">🚫</div>
-        <h1 class="h3 mb-3">Acceso denegado</h1>
-        <p class="text-muted">
-            No tienes permiso para ver esta página. Si crees que es un error, comunícate con la agencia.
-        </p>
-        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">Volver al inicio</a>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Ir a mi dashboard</a>
-        }
+    <div class="col-md-9 col-lg-7">
+        <div class="re-card text-center py-5 px-4">
+            <div class="error-code">403</div>
+            <h1 class="page-title mb-2">Acceso denegado</h1>
+            <p class="text-muted mb-4">
+                No tienes permiso para ver esta página. Si crees que es un error, comunícate con la agencia.
+            </p>
+            @if (loggedIn)
+            {
+                <a asp-controller="@(isAdmin ? "Admin" : "Dashboard")" asp-action="Index" class="btn btn-primary btn-pill">
+                    @(isAdmin ? "Ir al panel" : "Ir a mi inicio")
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-pill">Ir a la portada</a>
+            }
+        </div>
     </div>
 </div>

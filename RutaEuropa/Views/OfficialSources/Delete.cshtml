@@ -1,0 +1,25 @@
+@model RutaEuropa.Models.OfficialSource
+@{
+    ViewData["Title"] = "Eliminar fuente";
+    int usage = (int)ViewBag.UsageCount;
+}
+
+<h1 class="page-title mb-3">¿Eliminar "@Model.Name"?</h1>
+<p><a href="@Model.Url" target="_blank" rel="noopener noreferrer">@Model.Url ↗</a></p>
+
+@if (usage > 0)
+{
+    <div class="alert alert-warning">
+        Esta fuente respalda <strong>@usage</strong> dato(s) (cursos, costos o requisitos), así que <strong>no se puede eliminar</strong>.
+        Primero cambia la fuente de esos datos.
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+}
+else
+{
+    <div class="alert alert-danger">Nadie usa esta fuente: se borrará definitivamente.</div>
+    <form asp-action="Delete" asp-route-id="@Model.OfficialSourceId" method="post" class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Eliminar</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+}

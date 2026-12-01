@@ -1,11 +1,75 @@
+@model RutaEuropa.Models.ViewModels.AdminDashboardViewModel
 @{
     ViewData["Title"] = "Panel Admin";
 }
 
-<h1 class="h3 mb-3">Panel administrativo</h1>
-<p>Bienvenido/a, <strong>@User.Identity!.Name</strong>.</p>
+<h1 class="page-title mb-1">Panel administrativo</h1>
+<p class="text-muted">Bienvenido/a, <strong>@User.Identity!.Name</strong>. Desde aquí se mantiene el catálogo que usa la calculadora y el checklist.</p>
 
-<div class="alert alert-info">
-    Aquí estarán la gestión de cursos, servicios, costos, requisitos, fuentes oficiales,
-    tipo de cambio, usuarios y solicitudes al asesor (se construye en el Sprint 4).
+@if (Model.UnverifiedItems > 0)
+{
+    <div class="alert alert-warning">
+        ⚠ Hay <strong>@Model.UnverifiedItems</strong> datos activos <strong>sin verificar</strong> (cursos, costos y requisitos).
+        Revísalos en la fuente oficial y marca la fecha de verificación.
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    @{
+        var cards = new[]
+        {
+            (Title: "Cursos", Icon: "🎓", Main: $"{Model.CoursesActive}", Sub: $"activos de {Model.CoursesTotal}", Controller: "Courses"),
+            (Title: "Servicios", Icon: "🧳", Main: $"{Model.ServicesActive}", Sub: $"activos de {Model.ServicesTotal}", Controller: "AgencyServices"),
+            (Title: "Costos", Icon: "💶", Main: $"{Model.CostItemsActive}", Sub: $"activos de {Model.CostItemsTotal}", Controller: "CostItems"),
+            (Title: "Requisitos", Icon: "📋", Main: $"{Model.RequirementsActive}", Sub: $"activos de {Model.RequirementsTotal}", Controller: "Requirements"),
+            (Title: "Fuentes oficiales", Icon: "🏛", Main: $"{Model.OfficialSources}", Sub: "registradas", Controller: "OfficialSources")
+        };
+    }
+    @foreach (var card in cards)
+    {
+        <div class="col-sm-6 col-lg-4 col-xl">
+            <a asp-controller="@card.Controller" asp-action="Index" class="card card-stat h-100 shadow-sm text-decoration-none text-reset">
+                <div class="card-body">
+                    <div class="h6 text-muted">@card.Icon @card.Title</div>
+                    <div class="display-6">@card.Main</div>
+                    <div class="small text-muted">@card.Sub</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <a asp-action="Settings" class="card h-100 shadow-sm text-decoration-none text-reset">
+            <div class="card-body">
+                <div class="h6 text-muted">💱 Tipo de cambio</div>
+                @if (Model.EurToBobRate.HasValue)
+                {
+                    <div class="fs-4">1 € = Bs. @Model.EurToBobRate.Value.ToString("N2")</div>
+                }
+                else
+                {
+                    <div class="text-muted">Sin configurar: la calculadora no muestra Bs.</div>
+                }
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-action="Users" class="card h-100 shadow-sm text-decoration-none text-reset">
+            <div class="card-body">
+                <div class="h6 text-muted">👥 Usuarios</div>
+                <div class="fs-4">@Model.Students estudiantes</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-controller="AdvisorRequests" asp-action="Index" class="card h-100 shadow-sm text-decoration-none text-reset @(Model.NewAdvisorRequests > 0 ? "border-warning" : "")">
+            <div class="card-body">
+                <div class="h6 text-muted">🔔 Solicitudes al asesor</div>
+                <div class="fs-4">@Model.NewAdvisorRequests nueva(s)</div>
+                <div class="small text-muted">@(Model.NewAdvisorRequests > 0 ? "Hay estudiantes esperando respuesta." : "Todo al día.")</div>
+            </div>
+        </a>
+    </div>
 </div>

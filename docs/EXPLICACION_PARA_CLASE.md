@@ -12,6 +12,10 @@
 - [Sprint 0 — Definir el proyecto y prepararlo](#sprint-0--definir-el-proyecto-y-prepararlo)
 - [Sprint 1 — La base de datos](#sprint-1--la-base-de-datos)
 - [Sprint 2 — Iniciar sesión, menú y dashboard](#sprint-2--iniciar-sesión-menú-y-dashboard)
+- [Sprint 3 — Mi perfil y la calculadora de presupuesto](#sprint-3--mi-perfil-y-la-calculadora-de-presupuesto)
+- [Sprint 4 — El panel del administrador](#sprint-4--el-panel-del-administrador)
+- [Sprint 5 — Mi plan de viaje, mis documentos y el nuevo diseño](#sprint-5--mi-plan-de-viaje-mis-documentos-y-el-nuevo-diseño)
+- [Sprint 6 — Todo conectado: el asesor y el recorrido completo](#sprint-6--todo-conectado-el-asesor-y-el-recorrido-completo)
 
 ---
 
@@ -137,6 +141,175 @@ R: Si dijéramos "ese correo no existe", un atacante podría probar correos hast
 
 **P3: ¿Por qué no usaron ASP.NET Identity, si ya viene hecho?**
 R: Identity es más grande y crea muchas tablas que no necesitamos. Usamos lo que vimos en clase (cookies + tablas `Users` y `Rols`) y lo mejoramos en lo importante: contraseñas con hash, token en todos los formularios y el id real del usuario en la cookie. Así podemos explicar cada línea.
+
+---
+
+## Sprint 3 — Mi perfil y la calculadora de presupuesto
+
+### 1. Qué construimos
+El estudiante puede llenar **su perfil**, y el dashboard le muestra qué porcentaje tiene completo. Además hay una **calculadora** que estima cuánto pagará y cuánto dinero debe poder demostrar. Los presupuestos se pueden guardar, ver después y descargar en CSV para Excel.
+
+### 2. La analogía
+La calculadora es como la **cotización de un viaje en una agencia**. Te entregan dos papeles distintos:
+- **"Lo que vas a pagar"**: el curso, el pasaje, el alojamiento… Es dinero que sale de tu bolsillo.
+- **"Lo que debes mostrar en tu cuenta"**: dinero que no gastas, pero que tienes que demostrar que tienes, como cuando el banco te pide un saldo mínimo.
+
+Si sumáramos los dos papeles, el estudiante creería que el viaje cuesta mucho más de lo real. Por eso **nunca se suman**.
+
+Guardar un presupuesto es como **sacarle una foto a la cotización**: si mañana sube el precio del curso, tu foto no cambia.
+
+### 3. Cómo explicarlo en 1 minuto
+"En el perfil el estudiante pone sus datos. El sistema cuenta cuántos de los 7 datos importantes llenó y muestra el porcentaje en el dashboard. En la calculadora elige curso, semanas y servicios. El servidor lee los precios de la base de datos y los pasa a una clase simple, `BudgetCalculator`, que suma por separado los **pagos** y los **fondos a demostrar**. Al guardar, copiamos cada concepto y monto en otra tabla: es una foto que no cambia aunque el Admin cambie los precios. Cada presupuesto solo lo ve su dueño: si otro usuario cambia el número en la URL, recibe 'no encontrado'."
+
+### 4. Qué mostrar en vivo
+1. Entrar como `estudiante@rutaeuropa.test` / `Estudiante123!`. En el dashboard se ve el **% de perfil**.
+2. **Perfil → Editar perfil**. Poner 60 semanas → aparece "Las semanas de curso deben estar entre 1 y 52". Poner 20 y una fecha de nacimiento normal → **Guardar** → "Tu perfil se guardó correctamente".
+3. Volver al dashboard: el % subió.
+4. **Presupuesto**: el curso y las semanas ya vienen del perfil. Marcar un servicio y "Fondos para imprevistos" → **Calcular**.
+5. Mostrar los **dos bloques**: 💳 Pagos y 🏦 Fondos, cada uno con su total, y las insignias "⚠ Sin verificar".
+6. **Guardar presupuesto** → se abre el detalle. Pulsar **Descargar CSV** y abrirlo en Excel.
+7. **Mis presupuestos** → aparece en la lista.
+8. Salir, entrar como Admin y escribir `http://localhost:5073/Budget/Details/1` → **no encontrado** (no es suyo).
+
+### 5. Palabras clave
+- **ViewModel** = un formulario a medida. Solo trae los campos que el usuario puede tocar (el perfil no trae el id del usuario).
+- **Validación** = las reglas que revisan los datos antes de guardar (semanas de 1 a 52, fecha de nacimiento no futura).
+- **Servicio (`Services/`)** = una clase que solo hace cuentas. No sabe nada de pantallas ni de la base de datos.
+- **Foto (snapshot)** = copia de los montos en el momento de guardar.
+- **LINQ group by** = agrupar filas y sumarlas, como "subtotales" en Excel.
+- **CSV** = un archivo de texto con columnas separadas por `;` que Excel abre como tabla.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Por qué no muestran un solo "total del viaje"?**
+R: Porque son dos cosas distintas. Los pagos son dinero que gastas. Los fondos son dinero que debes **tener**, pero no gastas. Si los sumáramos, el total sería engañoso. Por eso el código ni siquiera tiene una variable de "total general".
+
+**P2: ¿Qué pasa si alguien modifica el precio en el navegador antes de guardar?**
+R: No sirve de nada. Del formulario solo llegan los **ids** y las semanas. Al guardar, el servidor vuelve a leer los precios de la base de datos y vuelve a calcular.
+
+**P3: ¿Por qué copian los montos en `BudgetEstimateLine` en vez de leerlos del curso cada vez? (¿por qué así y no de otra forma?)**
+R: Porque el presupuesto es un registro histórico. Si el Admin sube el precio del curso la semana que viene, el estudiante debe seguir viendo lo que calculó ese día. Si los leyéramos del curso cada vez, los presupuestos viejos cambiarían solos.
+
+---
+
+## Sprint 4 — El panel del administrador
+
+### 1. Qué construimos
+Un panel para que la agencia cambie precios, cursos, costos, requisitos y fuentes oficiales **desde la web, sin tocar código**. Cada dato puede marcarse como "verificado" con su fuente y su fecha.
+
+### 2. La analogía
+El panel es como la **pizarra de precios de un restaurante**. El dueño cambia los precios en la pizarra y los meseros (la calculadora) cobran con el precio nuevo. Nadie tiene que reimprimir el menú (recompilar el programa).
+
+Si un plato ya no se ofrece, no se borra de las cuentas viejas de los clientes: solo se **tacha de la pizarra** (se desactiva). Así, las cuentas que ya se cobraron siguen intactas.
+
+### 3. Cómo explicarlo en 1 minuto
+"Solo el rol Admin puede entrar: cada controlador tiene `[Authorize(Roles="Admin")]`. Hicimos primero el CRUD de Cursos, bien explicado, y copiamos el mismo patrón en Costos, Servicios, Requisitos y Fuentes. Al editar no guardamos lo que manda el formulario tal cual: buscamos el registro por su id y copiamos campo por campo, así nadie puede cambiar otro registro. Si un curso está en uso por perfiles o presupuestos, el botón Eliminar lo **desactiva** en vez de borrarlo. Una fuente oficial en uso directamente no se puede borrar. Y para marcar un dato como verificado hay que indicar de qué fuente salió."
+
+### 4. Qué mostrar en vivo
+1. Entrar como `admin@rutaeuropa.test` / `Admin123!` → **panel** con contadores y el aviso de datos sin verificar.
+2. **Catálogo → Costos → Editar "Alojamiento"**: cambiar 250 por 260 → Guardar.
+3. En otra pestaña, como estudiante → **Presupuesto → Calcular** → el alojamiento ya sale con 260. *(Luego volver a 250.)*
+4. **Cursos → Editar** → elegir la fuente → **Marcar como verificado hoy** → en la lista aparece "✔ Verificado". *(Luego dejarlo sin fecha, porque son datos de ejemplo.)*
+5. **Cursos → Eliminar "Inglés Intensivo"** → mensaje amarillo: "está en uso, se desactivó". Filtro **Inactivos** → ahí está. Editar → Activo → vuelve.
+6. **Fuentes → Eliminar** una en uso → "no se puede eliminar".
+7. Como estudiante, escribir `http://localhost:5073/Courses` → **Acceso denegado**.
+
+### 5. Palabras clave
+- **CRUD** = Crear, Ver, Editar y Eliminar.
+- **Rol Admin** = el único que puede entrar al panel (`[Authorize(Roles="Admin")]`).
+- **Desactivar** = "tachar" un dato: deja de usarse, pero no se pierde.
+- **Fuente oficial + fecha de verificación** = de dónde salió el dato y cuándo se comprobó.
+- **Lista blanca** = solo se guardan los campos permitidos del formulario.
+- **Punto decimal** = la app usa `199.50` para que el navegador y el servidor lean igual los precios.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Por qué desactivan en vez de borrar? (¿por qué así y no de otra forma?)**
+R: Porque hay datos de estudiantes que apuntan a ese curso: su perfil y sus presupuestos. Si lo borráramos, esos datos quedarían "colgando" (y la base de datos, con las claves foráneas `Restrict`, ni siquiera lo permitiría). Al desactivarlo, deja de salir en la calculadora, pero el historial sigue intacto y se puede reactivar.
+
+**P2: ¿Qué pasa si un estudiante escribe la dirección `/Courses/Delete/1` a mano?**
+R: Lo manda a "Acceso denegado". No basta con esconder el menú: el controlador mismo pide el rol Admin. Lo probamos con todas las direcciones del panel, incluso enviando el formulario de borrar directamente.
+
+**P3: ¿Cómo saben que un precio es real?**
+R: Cada curso, costo y requisito tiene una **fuente oficial** y una **fecha de verificación**. Si no tiene fecha, sale "⚠ Sin verificar". Para poner la fecha, el sistema exige elegir la fuente. Los datos sembrados son de ejemplo y por eso todos salen sin verificar.
+
+---
+
+## Sprint 5 — Mi plan de viaje, mis documentos y el nuevo diseño
+
+### 1. Qué construimos
+Un **plan de viaje** (checklist) que muestra a cada estudiante **solo los requisitos que le tocan según su perfil**, y que guarda lo que va marcando. También una sección para controlar sus **documentos**. Y le dimos a toda la página un **diseño nuevo**: menú lateral, banner y tarjetas.
+
+### 2. La analogía
+El motor de requisitos es como un **médico que arma la lista de exámenes según el paciente**. A todos les pide análisis de sangre (requisitos "Siempre"), pero solo a los niños les pide la vacuna infantil (menores de edad). Y solo a quien dice que va a hacer deporte le pide el electrocardiograma (planea trabajar). Dos pacientes distintos reciben listas distintas, pero el médico usa siempre las mismas reglas.
+
+### 3. Cómo explicarlo en 1 minuto
+"Cada requisito tiene una condición: siempre, solo menores, solo con rechazo de visa o solo si planea trabajar. La clase `RequirementEngine` mira el perfil del estudiante, calcula su edad con la fecha de nacimiento y deja solo los requisitos que le aplican. El checklist los muestra en dos pestañas: antes del viaje y después de llegar. Cada casilla es un pequeño formulario que guarda en la tabla `UserRequirementProgress`, que tiene clave compuesta: un registro por usuario y requisito. El porcentaje se calcula en un solo lugar y lo usan el checklist y el dashboard. En Documentos, un botón crea un documento pendiente por cada requisito, sin repetir."
+
+### 4. Qué mostrar en vivo
+1. Entrar como estudiante → **dashboard nuevo**: banner, accesos rápidos y "Tu progreso".
+2. **Mi Plan de Viaje** → 4 requisitos antes y 4 después. Marcar "Pasaporte vigente" → se tacha y el % sube.
+3. **Mi Perfil → Editar** → fecha de nacimiento 2012 y marcar "rechazo de visa" → volver al plan: aparecen "Autorización para menores" y "Explicación del rechazo". *(Luego dejar el perfil como estaba.)*
+4. **Mis Documentos → Generar sugeridos** → aparecen todos como Pendientes. Editar uno a "Listo" → los contadores cambian.
+5. Volver al **Inicio** → "Tu progreso" refleja lo hecho.
+6. Achicar la ventana → aparece el botón ☰ y el menú se desliza (sirve en celular).
+
+### 5. Palabras clave
+- **Requisito condicional** = un requisito que solo aplica a ciertos perfiles.
+- **Motor de requisitos** = la clase que decide qué requisitos te tocan.
+- **Clave compuesta** = un registro por (usuario, requisito); no se puede repetir.
+- **Progreso** = completados ÷ requisitos que te aplican.
+- **Metadatos** = información *sobre* el documento (nombre, estado, notas), no el archivo.
+- **Diseño responsive** = la página se adapta a la computadora y al celular.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Cómo sabe el sistema si el estudiante es menor de edad?**
+R: Con la fecha de nacimiento del perfil. `CalculateAge` resta los años y descuenta uno si todavía no cumplió años este año. Si no hay fecha, no mostramos los requisitos de menores, pero el checklist le pide completar ese dato.
+
+**P2: ¿Qué impide que alguien marque un requisito que no le corresponde, o el de otra persona?**
+R: El servidor vuelve a calcular la lista de requisitos del usuario antes de guardar. Si el requisito no está en su lista, responde "no encontrado". Y el usuario siempre sale de la cookie, no del formulario, así que nadie puede marcar el progreso de otro.
+
+**P3: ¿Por qué hicieron los íconos y el dibujo del banner ustedes mismos en vez de usar una librería o una foto? (¿por qué así y no de otra forma?)**
+R: Por dos reglas del proyecto: no agregar paquetes sin aprobación y no usar material con derechos de autor. Los íconos y la ilustración son SVG, que es dibujo escrito como texto: pesan poco, se ven nítidos en cualquier pantalla y toman los colores de nuestro CSS.
+
+---
+
+## Sprint 6 — Todo conectado: el asesor y el recorrido completo
+
+### 1. Qué construimos
+El estudiante puede **escribirle a un asesor** y ver si ya lo atendieron. El Admin ve las consultas y las marca como atendidas. Además, unimos todas las piezas, pusimos **páginas de error amigables** y revisamos la seguridad controlador por controlador.
+
+### 2. La analogía
+Es como el **buzón de consultas de una agencia de viajes**. El cliente deja su nota con su nombre ya escrito (porque la agencia lo conoce), y la nota entra en la bandeja "Nuevas". El asesor la lee, llama al cliente y la pasa a la bandeja "Atendidas". El cliente puede ver en qué bandeja está su nota.
+
+Y la revisión de seguridad es como **recorrer el edificio revisando que cada puerta tenga su cerradura**: anotamos puerta por puerta quién puede entrar.
+
+### 3. Cómo explicarlo en 1 minuto
+"En Contacto, el formulario ya trae tu nombre, correo y teléfono. Al enviarlo, el servidor guarda la consulta con tu id (sacado de la cookie) y en estado 'Nueva'. El Admin la ve en 'Solicitudes' y la marca como atendida; tú lo ves en 'Mis solicitudes' y en el Inicio. Si alguien entra a una dirección que no existe, ve una página 404 en español en vez de un error en blanco. En seguridad, revisamos los 13 controladores y agregamos dos protecciones: todo formulario POST exige el token aunque olvidemos ponerlo, y si el Admin desactiva una cuenta, esa persona pierde la sesión al instante."
+
+### 4. Qué mostrar en vivo
+1. Entrar como `estudiante@rutaeuropa.test` → **Contacto** → los datos ya están llenos → escribir una consulta → **Enviar**. Aparece en "Mis solicitudes" como 🕒 En espera.
+2. **Inicio** → la tarjeta de ayuda dice "Tienes 1 consulta esperando respuesta".
+3. Salir → entrar como Admin → **Solicitudes** → **Marcar atendida**.
+4. Volver como estudiante → la consulta dice ✅ Atendida.
+5. Escribir una dirección inventada, por ejemplo `/hola` → página **404** amigable.
+6. Entrar como `estudiante2@rutaeuropa.test` (Lucía, 16 años, con rechazo) → **Mi Plan de Viaje** → tiene requisitos que el estudiante demo no tiene.
+
+### 5. Palabras clave
+- **Integración** = que todas las partes funcionen juntas en un mismo recorrido.
+- **404 / 403 / 500** = "no existe" / "no tienes permiso" / "falló el servidor".
+- **Precargar** = llenar el formulario con datos que el sistema ya conoce.
+- **Revocar la sesión** = invalidar la cookie de alguien antes de que venza.
+- **Filtro global** = una regla que se aplica a todas las páginas a la vez.
+- **Datos de demostración** = usuarios y datos de ejemplo para la presentación (siempre marcados como ejemplo).
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Cómo comprobaron que un usuario no puede ver datos de otro?**
+R: Revisamos cada controlador y lo anotamos en una tabla de la bitácora. Todo lo personal (presupuestos, documentos, checklist, consultas) se busca por el id que viene de la cookie, nunca de la URL. Lo probamos cambiando el número en la dirección: siempre responde "no encontrado".
+
+**P2: Si el Admin desactiva una cuenta, ¿qué pasa con la persona que ya estaba conectada?**
+R: En cada página que pide, el sistema comprueba en la base de datos que la cuenta siga activa. Si no lo está, cierra su sesión en ese momento. Lo probamos con dos pestañas: una con el estudiante y otra con el Admin.
+
+**P3: ¿Por qué la consulta al asesor no tiene un campo "estado" en el formulario? (¿por qué así y no de otra forma?)**
+R: Porque el estado lo decide el sistema, no el estudiante. Si el formulario tuviera ese campo, alguien podría enviar su consulta ya marcada como "Atendida" (sobre-posting). Por eso el ViewModel solo trae nombre, correo, teléfono y mensaje; el servidor pone el usuario, la fecha y el estado "Nueva".
 
 ---
 

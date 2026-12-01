@@ -8,7 +8,7 @@
 | **Carrera** | Ingeniería de Sistemas (2º año) |
 | **Tecnología** | ASP.NET Core MVC (net10.0) + Razor + Entity Framework Core + SQL Server LocalDB |
 | **Entrega final** | 8 de diciembre de 2026 |
-| **Estado** | Sprint 2 terminado |
+| **Estado** | Sprint 6 terminado |
 
 > ⚠ **Aviso legal:** Ruta Europa es una plataforma **informativa**. No garantiza la obtención de visas ni resultados migratorios. Toda la información debe verificarse en fuentes oficiales.
 
@@ -24,6 +24,10 @@
    - [Sprint 0 — Definición del alcance y arranque](#sprint-0--definición-del-alcance-y-requisitos--arranque-del-proyecto)
    - [Sprint 1 — Base de datos y modelos + prototipos](#sprint-1--base-de-datos-y-modelos--prototipos-de-interfaz)
    - [Sprint 2 — Autenticación, layout y dashboard](#sprint-2--configuración-y-autenticación--layout-navegación-y-dashboard)
+   - [Sprint 3 — Perfil y calculadora de presupuesto](#sprint-3--perfil-y-personalización--calculadora-de-presupuesto)
+   - [Sprint 4 — Panel administrativo y CRUD](#sprint-4--panel-administrativo-y-crud)
+   - [Sprint 5 — Checklist, documentos y rediseño](#sprint-5--checklist-y-documentos--lógica-de-requisitos--rediseño-visual)
+   - [Sprint 6 — Integración de módulos](#sprint-6--integración-de-módulos)
 6. [Anexos](#anexos)
 
 ---
@@ -493,8 +497,9 @@ Wireframes en texto (la estructura de cada pantalla; el diseño visual final usa
 | Costos (CRUD) | `/CostItems/...` | Admin |
 | Requisitos (CRUD) | `/Requirements/...` | Admin |
 | Tipo de cambio | `/Admin/Settings` | Admin |
-| Usuarios | `/Admin/Users` | Admin |
+| Usuarios | `/Admin/Users`, `/Admin/ToggleUserActive/{id}` (POST) | Admin |
 | Solicitudes al asesor | `/AdvisorRequests/Index`, `/AdvisorRequests/MarkAttended/{id}` (POST) | Admin |
+| Páginas de error | `/Home/Status?code=404` (automático), `/Home/Error` (500) | Todos |
 
 *"Logueado" = cualquier usuario con sesión (`[Authorize]`). Las rutas finales pueden ajustarse levemente al implementarlas; se actualizará esta tabla.*
 
@@ -751,9 +756,469 @@ En la BD, los 3 usuarios (admin, estudiante demo y el de prueba) tienen la contr
   5. Si nada funciona: `dotnet run --project RutaEuropa --launch-profile http` desde una terminal y abrir `http://localhost:5073`.
 
 #### Pendientes / deuda técnica
-- Los enlaces del menú a Perfil, Presupuesto, Checklist, Documentos y Contactar asesor dan **404** hasta que se construyan en los Sprints 3, 5 y 6.
-- Los % del dashboard son 0 (placeholder) hasta los Sprints 3 y 5.
+- ~~Los enlaces del menú a Perfil, Presupuesto, Checklist, Documentos y Contactar asesor dan **404**~~ → Perfil y Presupuesto resueltos en el Sprint 3; Checklist, Documentos y Contactar asesor siguen pendientes (Sprints 5 y 6).
+- ~~Los % del dashboard son 0~~ → el % de perfil es real desde el Sprint 3; el de checklist llega en el Sprint 5.
 - En la BD local quedó el usuario de prueba `prueba2119@rutaeuropa.test`, creado por las pruebas. Es inofensivo y desaparece al recrear la BD en el Sprint 8.
+
+---
+
+### Sprint 3 — Perfil y personalización + Calculadora de presupuesto
+**Fechas (cronograma):** 26-nov → 28-nov · **Responsables:** Stif y Franz
+
+#### Objetivo
+Que el estudiante pueda completar y editar su perfil, ver en el dashboard cuánto tiene completo, y calcular un presupuesto que muestre **por separado** lo que pagará y lo que debe demostrar. Además, que pueda guardarlo, listarlo, verlo y exportarlo a CSV, sin poder ver los presupuestos de otros usuarios.
+
+#### Arranque en una PC nueva (antes del sprint)
+La flecha verde no hacía nada porque en esta PC **no existía la base de datos**: la BD vive en LocalDB y no viaja con la carpeta del proyecto. Se resolvió así:
+1. `dotnet tool install --global dotnet-ef --version 10.0.*` → instaló `dotnet-ef` 10.0.15.
+2. `sqllocaldb start MSSQLLocalDB` (estaba "Detenido").
+3. `dotnet ef database update` → creó `DBRutaEuropa` aplicando `InitialCreate`.
+4. `dotnet run --launch-profile http` → el seeder cargó los datos y el login del estudiante demo funcionó.
+
+Los pasos 2 a 4 se ejecutaron en la **terminal del usuario** (no en la consola aislada del asistente). Así LocalDB queda encendido en un entorno que Visual Studio sí puede usar (ver la regla ⚠ del Sprint 2).
+
+#### Qué se hizo
+**Parte A – Perfil**
+- `ProfileViewModel` con validaciones en español: teléfono con formato, semanas de 1 a 52, fecha de nacimiento razonable (no futura, entre 10 y 100 años) y fecha deseada de inicio dentro de 5 años como máximo. Incluye el combo de cursos y **no tiene UserId**.
+- `ProfileController` (`[Authorize]`): `Index` (ver), `Edit` GET/POST. Siempre usa el `UserId` del claim. Si el usuario no tiene perfil (p. ej. el Admin), lo crea al guardar.
+- `Services/ProfileCompletion.cs`: calcula el % de perfil completo con 7 datos (teléfono, fecha de nacimiento, ciudad, ocupación, fecha de inicio, semanas y curso preferido). El dashboard ya muestra el % real.
+
+**Parte B – Calculadora**
+- `Services/BudgetCalculator.cs`: clase estática sin acceso a BD. Recibe curso, semanas, servicios y costos, y devuelve un `BudgetResult` con **dos listas y dos totales separados**: `PaymentLines`/`TotalPaymentsEur` y `FundLines`/`TotalFundsEur`. A propósito no existe un "total general".
+  - Curso: `WeeklyPriceEur × semanas` → Pago.
+  - Servicios de la agencia elegidos: precio fijo → Pago.
+  - CostItems: obligatorios siempre y opcionales solo si se marcaron; `× semanas` si `IsPerWeek`. Van a Pagos o a Fondos según su `CostType`.
+- `BudgetController` (`[Authorize]`):
+  - `Index` GET: formulario precargado con el curso preferido y las semanas del perfil.
+  - `Index` POST: calcula y muestra el resultado. Todavía no guarda nada.
+  - `Save` POST: **vuelve a calcular en el servidor** y guarda `BudgetEstimate` + `BudgetEstimateLine` como foto.
+  - `List`: "Mis presupuestos" con un reporte LINQ `group by ... into ... select new BudgetSummaryViewModel`.
+  - `Details/{id}` y `ExportCsv/{id}`: solo si el presupuesto es del usuario; si no, 404.
+- Vistas: calculadora con dos bloques ("💳 Lo que pagarás" y "🏦 Lo que debes tener disponible / demostrar"), aviso legal destacado, tabla por ítem con la insignia de verificación (partial `_VerificationBadge`), "Mis presupuestos" y detalle.
+- Equivalente en Bs.: se muestra **solo si** existe el `AppSetting` `EurToBobRate`. Como el seeder no lo carga, por ahora no aparece. El Admin podrá cargarlo en el Sprint 4.
+- Dashboard: botón "Mis presupuestos" en la tarjeta del último presupuesto.
+
+#### Archivos creados/modificados
+
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Models/ViewModels/ProfileViewModel.cs` | Creado | Formulario del perfil + validaciones (`IValidatableObject` para fechas) |
+| `Services/ProfileCompletion.cs` | Creado | % de perfil completo |
+| `Controllers/ProfileController.cs` | Creado | Ver y editar el perfil propio |
+| `Views/Profile/Index.cshtml`, `Edit.cshtml` | Creados | Pantallas del perfil |
+| `Services/BudgetCalculator.cs` | Creado | Lógica del cálculo (`BudgetLine`, `BudgetResult`, `BudgetCalculator`) |
+| `Models/ViewModels/BudgetViewModel.cs` | Creado | Formulario de la calculadora + resultado |
+| `Models/ViewModels/BudgetSummaryViewModel.cs` | Creado | Fila del reporte "Mis presupuestos" |
+| `Controllers/BudgetController.cs` | Creado | Calcular, guardar, listar, detalle y CSV |
+| `Views/Budget/Index.cshtml`, `List.cshtml`, `Details.cshtml` | Creados | Pantallas de la calculadora |
+| `Views/Shared/_VerificationBadge.cshtml` | Creado | Insignia "⚠ Sin verificar" / "✔ Verificado el … · Fuente" reutilizable |
+| `Controllers/DashboardController.cs`, `Models/ViewModels/DashboardViewModel.cs` | Modificados | % de perfil real |
+| `Views/Dashboard/Index.cshtml` | Modificado | Botón "Mis presupuestos" |
+
+No hubo migración: las tablas `StudentProfiles`, `BudgetEstimates` y `BudgetEstimateLines` ya existían desde el Sprint 1.
+
+#### Comandos ejecutados
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.*   # PC nueva: herramienta de migraciones
+sqllocaldb start MSSQLLocalDB                             # enciende LocalDB
+dotnet ef database update                                 # crea la BD en esta PC
+dotnet build --no-incremental                             # tras cada paso: 0 errores, 0 advertencias
+dotnet run --launch-profile http                          # pruebas en http://localhost:5073
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d DBRutaEuropa -Q "SELECT COUNT(*) FROM Users; SELECT COUNT(*) FROM BudgetEstimates; SELECT COUNT(*) FROM BudgetEstimateLines"
+```
+
+#### Decisiones y por qué
+- **Pagos y fondos nunca se suman:** `BudgetResult` no tiene una propiedad de total general, así que es imposible mostrarlo por error. En pantalla, en el detalle y en el CSV son dos bloques con textos distintos.
+- **El formulario solo manda ids y semanas:** los precios siempre se leen de la BD. Al guardar se **recalcula** en el servidor; nunca se confía en montos que vengan del navegador.
+- **Solo catálogos activos** (`IsActive = true`) entran en el cálculo. Así, lo que el Admin desactive deja de aparecer, pero los presupuestos viejos no cambian.
+- **Foto del presupuesto:** cada línea copia el concepto (con el detalle "20 sem × € 250,00") y el monto. Las insignias de verificación se muestran al calcular. En el presupuesto guardado no se muestran, porque la foto no guarda la fecha de verificación.
+- **Privacidad:** `Details` y `ExportCsv` buscan por `BudgetEstimateId` **y** `UserId` del claim. Si el presupuesto es de otro, responden 404 (como si no existiera), sin revelar que existe.
+- **`BudgetCalculator` estático y sin BD:** solo hace cuentas. El controlador carga los datos y se los pasa. Es lo más simple de explicar y de probar.
+- **CSV para Excel en español:** separador `;`, coma decimal (`es-BO`) y BOM UTF-8 para que se vean bien las tildes y el símbolo €.
+- **% de perfil con 7 datos:** las casillas sí/no y las notas no cuentan, porque "No" también es una respuesta completa.
+- **Validaciones de fechas en el ViewModel (`IValidatableObject`)**, porque dependen de la fecha de hoy y un atributo fijo no sirve. Nota: ASP.NET ejecuta `Validate()` solo si las validaciones de atributos pasaron. Por eso, si hay 60 semanas y una fecha futura a la vez, primero aparece el error de semanas.
+
+#### Cómo comprobar que funciona
+1. Entrar como `estudiante@rutaeuropa.test` / `Estudiante123!` → el dashboard muestra el % de perfil.
+2. **Perfil → Editar**: con 60 semanas aparece "Las semanas de curso deben estar entre 1 y 52."; con fecha de nacimiento futura, "La fecha de nacimiento no puede ser futura.". Con datos válidos → "Tu perfil se guardó correctamente.".
+3. **Presupuesto**: el curso y las semanas vienen del perfil. Marcar servicios y costos → **Calcular** → dos bloques.
+4. **Guardar presupuesto** → detalle → **Descargar CSV** → **Mis presupuestos**.
+5. Entrar con otro usuario y abrir `/Budget/Details/1` → 404.
+
+**Resultado real obtenido** (Inglés Intensivo, 20 semanas, + Asesoría, + Transporte local, + Fondos para imprevistos):
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Perfil con 60 semanas | "Las semanas de curso deben estar entre 1 y 52." (servidor) ✔ |
+| 2 | Perfil con fecha de nacimiento 01/01/2030 | "La fecha de nacimiento no puede ser futura." ✔ |
+| 3 | Perfil válido | Guardado; 100% en el perfil y en el dashboard ✔ |
+| 4 | Calculadora precargada | Curso = Inglés Intensivo, Semanas = 20 (del perfil) ✔ |
+| 5 | Pagos | 4.800 + 150 + 80 + 150 + 1.200 + 300 + 5.000 + 600 = **€ 12.280,00** (coincide con el cálculo a mano) ✔ |
+| 6 | Fondos | 4.000 + 500 = **€ 4.500,00**, en un bloque aparte ✔ |
+| 7 | Guardar | Redirige a `/Budget/Details/1`; en la BD: 1 presupuesto y 10 líneas ✔ |
+| 8 | Mis presupuestos (LINQ group by) | 12.280,00 / 4.500,00 / 10 conceptos ✔ |
+| 9 | CSV | 200, `text/csv`, `presupuesto_1.csv`, dos bloques separados ✔ |
+| 10 | Admin abre `/Budget/Details/1` y `/Budget/ExportCsv/1` | **404** ✔ |
+| 11 | POST a `/Budget/Save` sin token antiforgery | **400** ✔ |
+| 12 | Visitante abre `/Budget` | Redirige al login ✔ |
+
+Verificación de cierre: `sqllocaldb info` → "En ejecución"; build 0/0; perfil `http` responde en 5073; `COUNT(*) FROM Users` = 2.
+
+#### Errores encontrados y cómo se resolvieron
+- **La flecha verde no hacía nada en la PC nueva:** faltaban `dotnet-ef` y la BD. Ver "Arranque en una PC nueva" arriba.
+- **Mensaje en inglés "Please enter a value less than or equal to 52":** lo generaba el atributo HTML `max="52"` del input, que jQuery Validate traduce con su mensaje por defecto. Se quitaron `min`/`max` del HTML: el `[Range]` del ViewModel ya genera la validación con el mensaje en español.
+- **Encabezados azules:** `bg-primary` de Bootstrap es azul; solo los botones estaban en verde. Se usó la clase propia `bg-re-primary`.
+
+#### Pendientes / deuda técnica
+- PDF del presupuesto (QuestPDF): solo si el equipo lo pide.
+- ~~El equivalente en Bs. aparecerá cuando el Admin cargue `EurToBobRate`~~ → pantalla de tipo de cambio hecha en el Sprint 4.
+- No se puede borrar un presupuesto guardado (no lo pide el alcance). Se puede agregar si hace falta.
+- Rediseño visual según la imagen de referencia (barra lateral, banner, tarjetas): pendiente de decidir en qué sprint.
+
+---
+
+### Sprint 4 — Panel administrativo y CRUD
+**Fechas (cronograma):** 28-nov → 30-nov · **Responsable:** Stif
+
+#### Objetivo
+Que el Admin mantenga el catálogo (fuentes oficiales, cursos, servicios, costos y requisitos) desde la web, con fuente y fecha de verificación. Lo que esté en uso no se borra: se desactiva o se bloquea. Además, que el Admin edite el tipo de cambio y vea y desactive usuarios. Un Student no puede entrar a nada de esto.
+
+#### Antes del sprint: CSV más legible (pedido del equipo)
+El CSV del Sprint 3 se veía como una lista vertical donde "Curso" parecía un dato más y no una sección. Se rehízo en **formato horizontal**:
+- `■ DATOS DEL PRESUPUESTO`: una fila de títulos (Curso, Semanas, Total a pagar, Fondos a demostrar, Fecha) y debajo una fila de valores.
+- `■ LO QUE PAGARÁS (Pagos)` en las columnas A–B y `■ LO QUE DEBES TENER DISPONIBLE / DEMOSTRAR (Fondos)` en las columnas D–E, **lado a lado**, con una columna vacía de separación. Cada bloque tiene su TOTAL en la misma fila.
+- `■ NOTAS` al final.
+- La fecha va como texto ("24 de noviembre de 2026, 09:16") y en la última columna: así Excel no la convierte en número y no muestra `########`.
+- **Límite de un CSV:** no puede guardar negritas, colores ni anchos de columna. Por eso las secciones se marcan con `■` y MAYÚSCULAS. Para tener formato real haría falta un `.xlsx` (paquete NuGet, p. ej. ClosedXML), que necesita aprobación.
+
+#### Qué se hizo
+- **Cultura de la app** (`Program.cs`): español de Bolivia con **punto decimal**, y mensajes del *model binding* en español. Ver "Errores".
+- **Panel Admin** (`/Admin`): contadores (activos/total) de cursos, servicios, costos y requisitos; número de fuentes, estudiantes y solicitudes nuevas al asesor; y un aviso con cuántos datos activos siguen "⚠ Sin verificar".
+- **Menú Admin**: Panel Admin · Catálogo ▾ (Cursos, Servicios, Costos, Requisitos, Fuentes oficiales) · Tipo de cambio · Usuarios.
+- **CRUD completo** con `[Authorize(Roles="Admin")]` en cada clase:
+  - `CoursesController` (construido primero y comentado paso a paso; es el modelo de los demás).
+  - `OfficialSourcesController`, `AgencyServicesController`, `CostItemsController` y `RequirementsController` siguen el mismo patrón.
+- **Verificación**: en cursos, costos y requisitos hay un combo de fuente oficial, un campo de fecha de verificación y el botón **"Marcar como verificado hoy"** (`site.js`, sin frameworks). Los listados muestran la insignia, que ahora es reutilizable (`VerificationBadgeViewModel` + partial `_VerificationBadge`).
+- **Filtro** Activos / Inactivos / Todos en los listados (partial `_StatusFilter`).
+- **Tipo de cambio** (`/Admin/Settings`): el `AppSetting` `EurToBobRate` se guarda con punto decimal. La calculadora y el detalle muestran "≈ Bs." solo si existe.
+- **Usuarios** (`/Admin/Users`): lista de solo lectura (nombre, correo, rol, fecha y estado) con un botón Desactivar/Reactivar (POST con token). No puedes desactivarte a ti mismo.
+- **Mensajes `TempData`** centralizados en el layout (éxito en verde y aviso en amarillo, con botón para cerrar).
+
+#### Reglas de borrado (por qué cada entidad se comporta distinto)
+
+| Entidad | ¿Quién la usa en la BD? | Al pulsar "Eliminar" |
+|---|---|---|
+| Curso | Perfiles (curso preferido) y presupuestos | **En uso → se desactiva**; sin uso → se borra |
+| Requisito | Progreso del checklist y documentos | **En uso → se desactiva**; sin uso → se borra |
+| Fuente oficial | Cursos, costos y requisitos | **En uso → se bloquea** con un mensaje (no tiene `IsActive`); sin uso → se borra |
+| Costo | Nadie (los presupuestos guardan una copia) | Se ofrece **Desactivar (recomendado)** o "Borrar definitivamente" |
+| Servicio | Nadie (los presupuestos guardan una copia) | Igual que Costo |
+
+Desactivar es más seguro que borrar: el dato deja de usarse en cálculos nuevos, pero se puede reactivar desde "Editar" y no se rompe ningún dato de los estudiantes. Además, las FK con `Restrict` del Sprint 1 impedirían el borrado igualmente: la BD es la última barrera.
+
+#### Archivos creados/modificados
+
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Program.cs` | Modificado | Cultura es-BO con punto decimal + mensajes de *binding* en español |
+| `Controllers/AdminController.cs` | Modificado | Panel con contadores, tipo de cambio, usuarios y activar/desactivar |
+| `Controllers/CoursesController.cs` | Creado | CRUD de cursos (patrón base) |
+| `Controllers/OfficialSourcesController.cs`, `AgencyServicesController.cs`, `CostItemsController.cs`, `RequirementsController.cs` | Creados | CRUD del resto del catálogo |
+| `Models/ViewModels/AdminViewModels.cs` | Creado | `AdminDashboardViewModel`, `SettingsViewModel`, `UserListItemViewModel` |
+| `Models/ViewModels/CatalogFormViewModels.cs` | Creado | Entidad + combo de fuentes (`Course`, `CostItem`, `Requirement`) |
+| `Models/ViewModels/VerificationBadgeViewModel.cs` | Creado | Datos de la insignia de verificación |
+| `Models/Enums/EnumExtensions.cs` | Creado | `DisplayName()`: texto en español de un enum |
+| `Services/VerificationRules.cs` | Creado | Fecha de verificación no futura y fuente obligatoria si hay fecha |
+| `Services/BudgetCalculator.cs` | Modificado | `BudgetLine.ToBadge()` |
+| `Controllers/BudgetController.cs` | Modificado | CSV horizontal |
+| `Views/Admin/Index.cshtml`, `Settings.cshtml`, `Users.cshtml` | Creados/Modificados | Panel, tipo de cambio y usuarios |
+| `Views/Courses/*`, `Views/OfficialSources/*`, `Views/AgencyServices/*`, `Views/CostItems/*`, `Views/Requirements/*` | Creados | Index, Create, Edit, Delete y `_Form` (+ Details en Cursos y Requisitos) |
+| `Views/Shared/_StatusFilter.cshtml`, `_DeactivateOrDelete.cshtml`, `_VerificationBadge.cshtml` | Creados/Modificados | Piezas reutilizables |
+| `Views/Shared/_Layout.cshtml` | Modificado | Menú Admin + mensajes TempData |
+| `Views/Access/Login.cshtml`, `Views/Profile/Index.cshtml`, `Views/Budget/Details.cshtml` | Modificados | Se quitó su mensaje propio (ahora lo muestra el layout) |
+| `wwwroot/js/site.js` | Modificado | Botón "Marcar como verificado hoy" |
+
+No hubo migración: todas las tablas existían desde el Sprint 1.
+
+#### Comandos ejecutados
+```powershell
+# Visual Studio tenía la app corriendo (RutaEuropa.exe hijo de VsDebugConsole.exe) y bloqueaba bin\:
+# se compiló en otra carpeta y se probó en otro puerto, sin tocar la app de VS ni LocalDB.
+dotnet build RutaEuropa.csproj -o <scratchpad>\build                 # 0 errores, 0 advertencias
+dotnet <scratchpad>\build\RutaEuropa.dll --urls http://localhost:5080 --contentRoot <proyecto>
+sqllocaldb info MSSQLLocalDB                                          # En ejecución
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d DBRutaEuropa -Q "SELECT COUNT(*) FROM Users; ..."   # conteos finales
+```
+
+#### Decisiones y por qué
+- **Formularios con ViewModel (entidad + combo)** en Course/CostItem/Requirement, como `ProductWarranty` en clase. En Fuentes y Servicios (sin combo) se usa la entidad con `[Bind("...")]`, como `CategoriesController` en clase.
+- **Nunca `Update(entidadDelFormulario)`**: en Edit se busca el registro por el id **de la ruta** y se copian los campos con `CopyFields` (lista blanca). Un id falso en el formulario no sirve de nada.
+- **Enums validados** (`Enum.IsDefined`): si alguien manipula el combo y manda `CostType=9`, se rechaza.
+- **"Verificado" exige fuente:** una insignia "✔ Verificado" sin decir dónde no sirve. Y la fecha no puede ser futura.
+- **Punto decimal en toda la app:** ver "Errores". Efecto visible: los montos se ven como `12,280.00` en lugar de `12.280,00`. El CSV sigue con coma decimal porque es para Excel en español.
+- **Usuarios: desactivar, no borrar.** Un usuario desactivado no puede iniciar sesión (regla del Sprint 2), pero sus datos se conservan. Su cookie actual sigue valiendo hasta que expire (máx. 60 min); para cortarla al instante haría falta validar la cookie en cada petición, lo que se deja como mejora.
+- **Details** solo en Cursos y Requisitos (tienen más información y su uso). En Costos, Servicios y Fuentes el listado ya muestra todo.
+
+#### Cómo comprobar que funciona
+1. Entrar como `admin@rutaeuropa.test` / `Admin123!` → panel con contadores y el aviso "Hay 21 datos activos sin verificar".
+2. **Catálogo → Cursos → + Nuevo curso** con precio `99.90` → aparece en la lista. **Eliminar** → como nadie lo usa, se borra.
+3. **Eliminar** "Inglés Intensivo" (lo usa el perfil del estudiante demo) → aviso amarillo "se DESACTIVÓ". Aparece en el filtro **Inactivos**. **Editar** → marcar "Activo" → vuelve.
+4. **Editar** un curso → fecha de verificación sin fuente → error. Elegir fuente → **Marcar como verificado hoy** → en la lista aparece "✔ Verificado el … · Fuente".
+5. **Costos → + Nuevo costo** opcional por semana → aparece como casilla en `/Budget`. **Eliminar → Desactivar** → desaparece de la calculadora.
+6. **Fuentes oficiales → Eliminar** una fuente en uso → "no se puede eliminar".
+7. **Tipo de cambio** = `7.55` → en el detalle del presupuesto aparece "≈ Bs.".
+8. **Usuarios → Desactivar** al estudiante demo → no puede entrar ("Credenciales inválidas."). **Reactivar**.
+9. Entrar como estudiante y abrir `/Courses`, `/CostItems`, `/Requirements`, `/OfficialSources`, `/AgencyServices`, `/Admin/Users` → **Acceso denegado**.
+
+**Resultado real obtenido** (pruebas sobre la app en el puerto 5080):
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | 23 pantallas del Admin (Index/Create/Edit/Delete/Details) | Todas 200 ✔ |
+| 2 | Crear curso con precio `99.90` / borrar sin uso | Creado / "eliminado" ✔ |
+| 3 | Eliminar curso en uso (Intensivo) | Desactivado, aparece en Inactivos ✔ |
+| 4 | Curso inválido (vacío, precio `abc`, fecha 2030 sin fuente) | 7 mensajes en español ✔ |
+| 5 | Editar precio a `175.50` + verificado hoy + fuente | Guardado; insignia "✔ Verificado el 24/11/2026 · Fuente: gov.ie" ✔ |
+| 6 | Fuente con URL inválida / fuente en uso / fuente sin uso | Error de URL / bloqueada / eliminada ✔ |
+| 7 | Costo opcional nuevo → calculadora | Aparece "€ 12.50 /semana"; al desactivarlo desaparece ✔ |
+| 8 | `CostType=9` manipulado | Rechazado ✔ |
+| 9 | Servicio 150 → 155.50 | La calculadora muestra € 155.50 (luego se restauró) ✔ |
+| 10 | Requisito nuevo con condición "Solo si planea trabajar" / borrar | Se ve la condición / eliminado ✔ |
+| 11 | Tipo de cambio 0 / 7.55 | Error de rango / guardado; detalle: 12,280 × 7.55 = **Bs. 92,714.00** ✔ |
+| 12 | Desactivar estudiante → login | "Credenciales inválidas." ✔; reactivado ✔ |
+| 13 | Admin intenta desactivarse | Sin botón, muestra "(tú)" ✔ |
+| 14 | Student en 13 URLs de Admin/catálogo + POST directo a `/Courses/Delete/1` | Todas → `/Access/Denied` ✔ |
+| 15 | CSV horizontal | Pagos (A–B) y Fondos (D–E) lado a lado ✔ |
+
+Al terminar se **restauraron los datos de ejemplo**: Intensivo activo, Tarde a 170 € y "sin verificar", y se borró el tipo de cambio de prueba (no es una cifra real). Conteo final: Users 2 · Cursos activos 3 · Costos 8 · Requisitos 10 · Fuentes 2 · Verificados 0 · AppSettings 0.
+
+#### Errores encontrados y cómo se resolvieron
+- **Números con coma vs. punto:** Windows está en español (coma decimal). El servidor leía "200.50" como 20050, y la validación del navegador (jQuery Validate) solo acepta punto, así que "200,50" daba un error en inglés. *Solución:* en `Program.cs`, `UseRequestLocalization` con una copia de la cultura `es-BO` que usa **punto** decimal. Las fechas siguen en español. Además, los mensajes de *model binding* se tradujeron ("El valor 'abc' no es válido para Precio por semana (EUR).").
+- **`dotnet build` falló con MSB3027** (archivo bloqueado): Visual Studio tenía la app corriendo. Siguiendo la regla ⚠, no se detuvo esa app ni se tocó LocalDB: se compiló con `-o` en otra carpeta y se probó en el puerto 5080.
+- **Advertencia CS8974 en Razor:** `@Html.GetEnumSelectList<RequirementCondition>()` dentro del HTML: Razor confunde `<RequirementCondition>` con una etiqueta. Se reemplazó por el método `DisplayName()`, más simple.
+
+#### Pendientes / deuda técnica
+- Listado de solicitudes al asesor (Sprint 6). En el panel solo se muestra el contador.
+- Desactivar a un usuario no cierra su sesión ya abierta (como máximo dura 60 min).
+- CSV con formato real (negritas/anchos) → requeriría `.xlsx` y un paquete NuGet aprobado.
+- ~~Rediseño visual según la imagen de referencia~~ → hecho en el Sprint 5.
+
+---
+
+### Sprint 5 — Checklist y documentos + Lógica de requisitos + Rediseño visual
+**Fechas (cronograma):** 29-nov → 2-dic · **Responsables:** Stif (lógica de requisitos) · Franz (checklist, documentos y diseño)
+
+#### Objetivo
+Que cada estudiante vea **solo los requisitos que le corresponden según su perfil**, en dos pestañas (Antes del viaje / Después de llegar), y pueda marcarlos como completados. El progreso se guarda y llega al dashboard. Además, que lleve el control de sus documentos. A pedido del equipo, se **rediseñó la interfaz** siguiendo la imagen de referencia: barra lateral azul marino, banner, tarjetas con íconos y anillo de progreso.
+
+#### Qué se hizo
+**Parte A – Lógica de requisitos (`Services/RequirementEngine.cs`)**
+- `CalculateAge(birthDate, today)`: edad cumplida (resta 1 si todavía no cumplió años este año).
+- `Applies(requirement, profile, today)`: `Always` → sí; `OnlyMinors` → solo si la edad es < 18 (sin fecha de nacimiento no se muestra, y el checklist avisa que falta ese dato); `OnlyIfPreviousRefusal` → si marcó rechazo previo; `OnlyIfPlansToWork` → si planea trabajar. Solo requisitos **activos**.
+- `GetApplicable(...)`: filtra y ordena por etapa y orden.
+- `ChecklistSnapshot`: la "foto" del checklist de un usuario (perfil + requisitos que le aplican + ids completados), con `Percent()`, `CompletedCount()` y `TotalCount()` globales o por etapa. La usan el Checklist, los Documentos y el Dashboard, así el % se calcula **igual en todas partes**.
+
+**Parte B – Checklist ("Mi plan de viaje", `ChecklistController`)**
+- Pestañas **Antes del viaje / Después de llegar** con contador (2/4).
+- Por requisito: título, descripción, "Obligatorio/Opcional", motivo si es condicional ("Aplica porque planeas trabajar") e insignia de verificación con enlace a la fuente (`target="_blank" rel="noopener noreferrer"`).
+- Casilla = formulario POST con token. `Toggle` crea o actualiza `UserRequirementProgress` (clave compuesta) con el `UserId` del claim. **Solo acepta requisitos que le aplican al usuario**; si no, 404. Vuelve a la misma pestaña y al mismo requisito (`#req-5`).
+- Anillo de progreso global y barras por etapa. El **% real** se muestra en el dashboard.
+
+**Parte C – Documentos (`DocumentsController`)**
+- Listado propio con contadores (Pendientes / En proceso / Listos), crear, editar y eliminar. **Solo metadatos**, sin subir archivos.
+- El requisito vinculado debe ser uno del checklist del usuario.
+- **"Generar sugeridos desde mi checklist"**: crea un documento Pendiente por cada requisito aplicable que aún no tenga uno. No duplica; si ya están todos, avisa.
+- Todas las consultas filtran por `UserId`: un documento ajeno da 404.
+
+**Parte D – Rediseño visual**
+- **Layout con sesión**: barra lateral azul marino con logo, íconos y el ítem activo resaltado en azul; "Cerrar Sesión" abajo. Barra superior con el título de la página y un menú de usuario con avatar de iniciales. En celular, la barra lateral se abre con ☰ (offcanvas de Bootstrap). Pie con la banda "Ruta Europa – Caminando juntos hacia nuevas oportunidades" y el aviso legal.
+- **Menú del estudiante**: Inicio, Mi Perfil, Mi Plan de Viaje, Mis Documentos, Presupuesto, Mis Presupuestos, Contacto. **Menú del Admin**: Panel, Cursos, Servicios, Costos, Requisitos, Fuentes oficiales, Tipo de cambio, Usuarios.
+- **Dashboard** como en la imagen: banner "Tu sueño de estudiar en Irlanda, más cerca que nunca" con ilustración propia (puente-arpa, edificios y río en SVG), 4 accesos rápidos con burbujas de color, "Tu progreso" (anillo + 4 pasos: cuenta, perfil, presupuesto, plan de viaje), último presupuesto (pagos y fondos separados) + documentos por terminar, y "¿Necesitas ayuda?".
+- **Portada pública** con el mismo banner y tarjetas.
+- Íconos SVG propios en `_Icon.cshtml` (estilo Feather, MIT), **sin instalar librerías**. Anillo de progreso hecho solo con CSS (`conic-gradient`).
+- `site.css` reescrito con la paleta (azul marino, verde Irlanda, azul de "activo") y tarjetas, tablas y títulos uniformes en todas las páginas.
+
+#### Archivos creados/modificados
+
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Services/RequirementEngine.cs` | Creado | `RequirementEngine` (reglas) + `ChecklistSnapshot` (datos y %) |
+| `Controllers/ChecklistController.cs` | Creado | Index (pestañas) y Toggle (POST) |
+| `Controllers/DocumentsController.cs` | Creado | CRUD propio + GenerateSuggested |
+| `Models/ViewModels/DocumentFormViewModel.cs` | Creado | Formulario de documento (sin UserId) |
+| `Models/ViewModels/DashboardViewModel.cs`, `Controllers/DashboardController.cs` | Modificados | % de checklist real, documentos, pasos del progreso |
+| `Views/Checklist/Index.cshtml` | Creado | Plan de viaje |
+| `Views/Documents/*` | Creados | Index, Create, Edit, Delete, `_Form` |
+| `Views/Shared/_Layout.cshtml` | Reescrito | Barra lateral + barra superior + pie |
+| `Views/Shared/_Icon.cshtml`, `_BrandLogo.cshtml`, `_HeroArt.cshtml`, `_ProgressRing.cshtml`, `_DocumentStatus.cshtml`, `_Alerts.cshtml` | Creados | Piezas visuales reutilizables |
+| `Views/Dashboard/Index.cshtml`, `Views/Home/Index.cshtml` | Reescritos | Dashboard y portada nuevos |
+| `wwwroot/css/site.css` | Reescrito | Sistema visual |
+| 22 vistas existentes | Modificadas | Título `page-title` uniforme |
+
+No hubo migración: las tablas `UserRequirementProgress` y `UserDocuments` existían desde el Sprint 1.
+
+#### Comandos ejecutados
+```powershell
+# VS tenía la app abierta (RutaEuropa.exe hijo de VsDebugConsole.exe): igual que en el Sprint 4,
+# compilación en otra carpeta y pruebas en el puerto 5080.
+dotnet build RutaEuropa.csproj --no-incremental -o <scratchpad>\build   # 0 errores, 0 advertencias
+dotnet <scratchpad>\build\RutaEuropa.dll --urls http://localhost:5080 --contentRoot <proyecto>
+sqllocaldb info MSSQLLocalDB                                            # En ejecución
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d DBRutaEuropa -Q "..."             # limpieza de datos de prueba y conteos
+```
+
+#### Decisiones y por qué
+- **El motor de requisitos no toca la BD**: recibe los requisitos y el perfil y devuelve la lista. Así es fácil de explicar y de probar con distintos perfiles.
+- **Sin fecha de nacimiento no se muestran los requisitos para menores**, pero el checklist pide completar ese dato (mejor avisar que adivinar).
+- **Toggle valida que el requisito le aplique al usuario**: no se puede marcar progreso en requisitos ajenos a tu perfil ni desactivados.
+- **Si el perfil cambia**, el progreso guardado no se borra: si el requisito vuelve a aplicar, aparece marcado otra vez.
+- **Documentos sí se borran de verdad**: son datos del propio estudiante y nadie más los usa (a diferencia del catálogo).
+- **Íconos y dibujos en SVG propio** en lugar de una librería o fotos: cero paquetes nuevos (regla del proyecto) y sin problemas de derechos de autor.
+- **Elementos de la imagen que no se copiaron**: el buscador y la campana de notificaciones no tendrían función real todavía; "Comunidad" está fuera del alcance. "Novedades" se reemplazó por "Tu último presupuesto", que sí tiene datos reales.
+
+#### Cómo comprobar que funciona
+1. Entrar como `estudiante@rutaeuropa.test` / `Estudiante123!` → dashboard nuevo con banner, accesos rápidos y "Tu progreso".
+2. **Mi Plan de Viaje** → pestañas con 4 + 4 requisitos (adulto que planea trabajar). Marcar "Pasaporte vigente" → se tacha y sube el %.
+3. **Mi Perfil → Editar**: fecha de nacimiento 2012, marcar "rechazo de visa" y desmarcar "trabajar" → el plan muestra "Autorización de viaje para menores" y "Explicación del rechazo", y desaparece "Número de identificación para trabajar".
+4. **Mis Documentos → Generar sugeridos** → un documento por requisito. Editar uno a "Listo".
+5. Salir y volver a entrar → el progreso sigue igual.
+6. Achicar la ventana (celular) → aparece ☰ y el menú se desliza.
+
+**Resultado real obtenido** (pruebas en el puerto 5080):
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Perfil A (adulto 2001, sin rechazo, planea trabajar) | 8 requisitos: 4 antes + 4 después (incluye "trabajar") ✔ |
+| 2 | Perfil B (2012 = menor, con rechazo, no trabaja) | 9 requisitos: +menores, +rechazo, −trabajar ✔ |
+| 3 | Marcar 2 requisitos | 2/8 = 25% en el checklist y en el dashboard ✔ |
+| 4 | Toggle de un requisito que no aplica (id 10 con perfil B) | **404** ✔ |
+| 5 | Toggle sin token | **400** ✔ |
+| 6 | Cerrar sesión y volver a entrar | Sigue en 2/8 (persistió) ✔ |
+| 7 | Generar sugeridos / repetir | 8 creados / "Ya tienes un documento para cada requisito" ✔ |
+| 8 | Editar documento a Listo + notas | Guardado ✔ |
+| 9 | Vincular un requisito fuera del checklist | "Elige un requisito de tu checklist." ✔ |
+| 10 | Nombre de 1 letra | Mensaje de validación ✔ |
+| 11 | Admin abre `/Documents/Edit/1`, `/Documents/Delete/1` y POST Delete del estudiante | **404** en los 3 ✔ |
+| 12 | Admin → Eliminar requisito "Pasaporte" (ya usado en el checklist) | La pantalla avisa "en uso" → se desactivaría ✔ |
+| 13 | Diseño en escritorio (1024 px) y celular (375 px) | Barra lateral / menú ☰ deslizable ✔ |
+
+Al terminar se **borraron los documentos y el progreso de prueba** del estudiante demo y se restauró su perfil (2001, sin rechazo, planea trabajar). Conteo final: Users 2 · Documentos 0 · Progreso 0 · Requisitos activos 10.
+
+#### Errores encontrados y cómo se resolvieron
+- **La ilustración del banner tenía un corte brusco a la izquierda**: el degradado estaba dentro del SVG, y con `preserveAspectRatio="slice"` esa parte quedaba recortada. Se usó `mask-image` de CSS sobre el contenedor.
+- **Las 3 tarjetas inferiores del dashboard quedaban apretadas** a 1024 px (la barra lateral ocupa 250 px). Ahora van en 2 + 1 hasta pantallas muy anchas (`col-md-6 col-xxl-4`).
+- **Clases de Bootstrap inexistentes** (`text-bg-danger-subtle`): en 5.3 son `bg-danger-subtle` + `text-danger-emphasis`. Se corrigieron.
+
+#### Pendientes / deuda técnica
+- ~~"Contacto" del menú y "Contactar un asesor" dan 404~~ → resuelto en el Sprint 6.
+- Si el Admin desactiva un requisito, el progreso del estudiante en él se conserva, pero ya no cuenta para el %.
+
+---
+
+### Sprint 6 — Integración de módulos
+**Fechas (cronograma):** 3-dic → 4-dic · **Responsables:** Ambos
+
+#### Objetivo
+Unir todos los módulos en un recorrido completo sin errores: visitante → registro → perfil → presupuesto → plan de viaje → documentos → contacto con el asesor → el Admin atiende. Además, revisar enlaces, estados vacíos, páginas de error y seguridad.
+
+#### Qué se hizo
+- **Contacto con un asesor (`AdvisorRequestsController`)**
+  - Estudiante (`/AdvisorRequests/Create`): formulario con **nombre, correo y teléfono precargados** (de la cookie y del perfil) y la lista "Mis solicitudes" con su estado (🕒 En espera / ✅ Atendida). Solo para usuarios con sesión.
+  - Admin (`/AdvisorRequests`, `[Authorize(Roles="Admin")]` en esas acciones): tarjetas con nombre, correo (enlace `mailto:`), teléfono y mensaje; filtro Nuevas/Atendidas/Todas; botón **"Marcar atendida"** (POST). Nuevo ítem "Solicitudes" en el menú Admin y tarjeta en el panel.
+- **Dashboard final**: % de perfil, % de plan de viaje, último presupuesto (pagos y fondos separados), documentos por terminar y estado de las consultas al asesor ("Tienes 1 consulta esperando respuesta").
+- **Páginas de error amigables**: `UseStatusCodePagesWithReExecute` → `/Home/Status?code=…` con textos en español para 404, 400 y 403 (la URL no cambia). La página 500 (`Error.cshtml`) se tradujo y rediseñó. "Acceso denegado" ahora lleva al Admin a su panel y al estudiante a su inicio.
+- **Redirecciones por rol**: si el Admin entra a `/Dashboard` (por ejemplo, desde la portada), va a `/Admin`.
+- **Datos de demostración** (`DbSeeder.SeedDemoDataAsync`, idempotente):
+  - **Lucía Demo** (`estudiante2@rutaeuropa.test`): 16 años (fecha relativa a hoy), con rechazo de visa previo y perfil al 100%. Su plan de viaje muestra los requisitos de menores y de rechazo: sirve para mostrar en vivo que el checklist cambia según el perfil.
+  - Una solicitud de ejemplo del estudiante demo ("EJEMPLO: …"), para mostrar cómo la atiende el Admin.
+
+#### Revisión de seguridad (controlador por controlador)
+
+| Controlador | Protección de la clase | POST con antiforgery | ¿Puede tocar datos ajenos cambiando un id? |
+|---|---|---|---|
+| `HomeController` | Público (portada, aviso legal, errores) | — (no tiene POST) | No maneja datos |
+| `AccessController` | Público (login, registro) | 3/3 | El rol lo pone el servidor; ReturnUrl solo local |
+| `DashboardController` | `[Authorize]` | — | No: todo filtra por el UserId del claim |
+| `ProfileController` | `[Authorize]` | 1/1 | No: sin id en la ruta, usa el claim |
+| `BudgetController` | `[Authorize]` | 2/2 | No: Details/CSV buscan id **y** UserId → 404 |
+| `ChecklistController` | `[Authorize]` | 1/1 | No: Toggle usa el claim y valida que el requisito aplique |
+| `DocumentsController` | `[Authorize]` | 4/4 | No: todas las consultas filtran por UserId → 404 |
+| `AdvisorRequestsController` | `[Authorize]` + `Roles="Admin"` en Index/MarkAttended | 2/2 | No: el estudiante solo ve las suyas; el UserId sale del claim |
+| `AdminController` y los 5 CRUD del catálogo | `[Authorize(Roles="Admin")]` | 2/2 · 3/3 · 3/3 · 3/3 · 3/3 · 3/3 | Son datos de la agencia; solo el Admin los toca |
+
+Mejoras de seguridad agregadas en este sprint:
+- **Red de seguridad antiforgery global** (`AutoValidateAntiforgeryTokenAttribute` en `Program.cs`): aunque alguien olvide `[ValidateAntiForgeryToken]` en una acción nueva, todo POST exige el token.
+- **Cuentas desactivadas pierden la sesión al instante** (`OnValidatePrincipal`): en cada petición se comprueba que el usuario siga activo; si no, se cierra su sesión. Antes la cookie seguía valiendo hasta 60 minutos (pendiente del Sprint 4).
+- **Sin secretos en el repositorio**: `appsettings.json` solo tiene la cadena de LocalDB con autenticación de Windows (sin usuario ni contraseña). Las únicas contraseñas son las de los usuarios demo, documentadas como SOLO DESARROLLO y guardadas con hash.
+
+#### Archivos creados/modificados
+
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Controllers/AdvisorRequestsController.cs` | Creado | Contacto (estudiante) y listado/atender (Admin) |
+| `Models/ViewModels/AdvisorRequestViewModels.cs` | Creado | Formulario (sin UserId ni Status) + página con "Mis solicitudes" |
+| `Views/AdvisorRequests/Create.cshtml`, `Index.cshtml` | Creados | Pantallas del estudiante y del Admin |
+| `Controllers/HomeController.cs` | Modificado | Acción `Status(code)` para errores |
+| `Views/Home/Status.cshtml`, `Views/Shared/Error.cshtml`, `Views/Access/Denied.cshtml` | Creado/Reescritos | Errores 404/400/403/500 en español |
+| `Program.cs` | Modificado | Páginas de error, antiforgery global y validación de cuenta activa |
+| `Controllers/DashboardController.cs`, `Models/ViewModels/DashboardViewModel.cs`, `Views/Dashboard/Index.cshtml` | Modificados | Admin → panel; estado de consultas al asesor |
+| `Views/Admin/Index.cshtml`, `Views/Shared/_Layout.cshtml` | Modificados | Tarjeta y menú "Solicitudes" |
+| `Data/DbSeeder.cs` | Modificado | Lucía Demo + solicitud de ejemplo |
+| `wwwroot/css/site.css` | Modificado | Estilo del número de error |
+
+#### Comandos ejecutados
+```powershell
+dotnet build RutaEuropa.csproj --no-incremental -o <scratchpad>\build   # 0 errores, 0 advertencias (VS tenía la app abierta)
+dotnet <scratchpad>\build\RutaEuropa.dll --urls http://localhost:5080 --contentRoot <proyecto>
+sqllocaldb info MSSQLLocalDB                                            # En ejecución
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d DBRutaEuropa -Q "..."             # limpieza del usuario de prueba y conteos
+```
+
+#### Decisiones y por qué
+- **Contacto solo con sesión**: así cada consulta queda ligada a una cuenta real y el estudiante ve sus respuestas. El modelo admite `UserId` nulo por si más adelante se abre a visitantes.
+- **El formulario no tiene UserId ni Status**: los pone el servidor. Una consulta siempre nace "Nueva" y solo el Admin la marca atendida.
+- **El listado del Admin ordena las nuevas primero y, dentro de cada grupo, las más antiguas**: es el orden en que conviene atenderlas.
+- **`Status` y no `StatusCode`** como nombre de la acción de errores: `Controller` ya tiene un método `StatusCode()` y ocultarlo genera una advertencia.
+- **Validar la cuenta en cada petición** cuesta una consulta pequeña por página, pero cierra el hueco de seguridad del Sprint 4. Para un proyecto de este tamaño, la seguridad vale más que ese costo.
+- **Elementos de la imagen que siguen fuera**: buscador y notificaciones (no hay una función real que mostrar).
+
+#### Cómo comprobar que funciona (recorrido completo)
+1. Como visitante: abrir `/Dashboard` → pide iniciar sesión. Abrir `/esto/no/existe` → página **404** en español.
+2. **Registrarse** → entrar → completar el **perfil** → **Presupuesto**: calcular y guardar → **Mi Plan de Viaje**: marcar un requisito → **Mis Documentos**: generar sugeridos.
+3. **Contacto**: el nombre, correo y teléfono ya vienen llenos. Enviar la consulta → aparece en "Mis solicitudes" como 🕒 En espera. El Inicio dice "Tienes 1 consulta esperando respuesta".
+4. Salir → entrar como Admin → **Solicitudes** → la consulta está en "Nuevas" → **Marcar atendida**.
+5. Volver como estudiante → la consulta figura ✅ Atendida.
+6. Entrar como `estudiante2@rutaeuropa.test` / `Estudiante123!` → su plan de viaje incluye "Autorización de viaje para menores" y "Explicación del rechazo de visa previo".
+
+**Resultado real obtenido** (recorrido automático en el puerto 5080):
+
+| # | Paso | Resultado |
+|---|---|---|
+| 1 | Visitante → `/Dashboard` y `/AdvisorRequests/Create` | Redirige al login ✔ |
+| 2 | `/esto/no/existe` y `/Budget/Details/9999` | **404** con página amigable en español ✔ |
+| 3 | Registro + login | "¡Cuenta creada!" → `/Dashboard`, progreso 25% (1 de 4 pasos) ✔ |
+| 4 | Perfil completo | Guardado, 100% ✔ |
+| 5 | Presupuesto (precargado curso 1 y 16 semanas + Asesoría) | Guardado: **€ 9,080.00** pagos / **€ 4,000.00** fondos (coincide con el cálculo a mano) ✔ |
+| 6 | Checklist + documentos sugeridos | 1 marcado; 7 documentos creados ✔ |
+| 7 | Contacto: precarga / mensaje de 4 letras / mensaje válido | Nombre, correo y teléfono precargados / error de longitud / "¡Tu consulta fue enviada!" ✔ |
+| 8 | Dashboard final | 75% (3 de 4 pasos), presupuesto, 7 documentos por terminar, "1 consulta esperando respuesta" ✔ |
+| 9 | Admin: `/Dashboard` | Redirige a `/Admin` ✔ |
+| 10 | Admin: Solicitudes → Marcar atendida | Pasa a "Atendidas" ✔ |
+| 11 | Admin desactiva la cuenta **mientras el estudiante tiene la sesión abierta** (otra pestaña) | La siguiente petición del estudiante va al login ✔ |
+| 12 | Student → `/AdvisorRequests` y POST `MarkAttended/1` | **Acceso denegado** ✔ |
+| 13 | Lucía Demo (16 años, con rechazo) | 9 requisitos, incluye menores y rechazo; perfil al 100% ✔ |
+
+Al terminar se **borró el usuario del recorrido** y su consulta. Se conservan los datos demo del seeder. Conteo final: Users 3 (admin, estudiante, estudiante2) · Solicitudes 1 (la de ejemplo) · Documentos 0.
+
+#### Errores encontrados y cómo se resolvieron
+- **El Admin veía un "dashboard de estudiante" vacío** si entraba a `/Dashboard` (por ejemplo, con "Ir a mi inicio" de la portada). Ahora se le redirige a su panel.
+- **"Acceso denegado" mandaba al Admin a `/Dashboard`**: ahora el botón depende del rol.
+- **"No veo ningún cambio" desde Visual Studio.** *Causa:* `Models/BudgetEstimate.cs` tenía un **punto suelto** al inicio (`.using System...`), escrito sin querer en el editor de VS. El proyecto no compilaba y VS ejecutaba la **última versión que sí compiló** (`bin\` era de las 09:36, antes de los Sprints 4–6). El asistente no lo notó porque compilaba en otra carpeta (`-o`) mientras VS tenía la app abierta, y esas compilaciones fueron anteriores al punto. *Solución:* se quitó el punto, se compiló en la carpeta real (`bin\` actualizado) y se probó la app real con el perfil `http` en el puerto 5073: **64 de 64 pruebas OK** (visitante, estudiante, Admin, Lucía y seguridad). Después se borraron los datos de prueba. *Lección:* si VS muestra "Hubo errores de compilación. ¿Desea ejecutar la última compilación correcta?", hay que responder **No** y mirar la **Lista de errores**: si se responde "Sí", se ve la versión vieja.
+- **LocalDB apareció "Detenido"** al cerrar el sprint (se apaga solo cuando nadie lo usa durante un rato). Se volvió a encender desde la terminal del usuario (no desde la consola aislada), así Visual Studio puede usarlo.
+
+#### Pendientes / deuda técnica
+- Responder al estudiante sigue siendo por correo o teléfono, fuera del sistema (no hay chat ni notificaciones: fuera de alcance).
+- Si el Admin desactiva un requisito, el progreso del estudiante en él se conserva, pero ya no cuenta para el %.
 
 ---
 
@@ -766,8 +1231,10 @@ En la BD, los 3 usuarios (admin, estudiante demo y el de prueba) tienen la contr
 |---|---|---|
 | Admin | `admin@rutaeuropa.test` | `Admin123!` |
 | Student | `estudiante@rutaeuropa.test` | `Estudiante123!` |
+| Student | `estudiante2@rutaeuropa.test` | `Estudiante123!` |
 
-El estudiante demo tiene un perfil parcial (Cochabamba, estudiante universitario, 25 semanas).
+- **Estudiante Demo**: perfil parcial (Cochabamba, estudiante universitario, 25 semanas), ideal para mostrar cómo se completa el perfil. Tiene una consulta de ejemplo al asesor.
+- **Lucía Demo**: 16 años, con rechazo de visa previo, perfil completo. Su plan de viaje incluye los requisitos condicionales.
 
 ### B. Glosario
 | Término | Significado simple |
@@ -803,6 +1270,24 @@ El estudiante demo tiene un perfil parcial (Cochabamba, estudiante universitario
 | **`[Authorize]`** | Atributo que exige sesión iniciada; con `Roles="Admin"` exige además ese rol. |
 | **TempData** | Mensaje que sobrevive a una redirección (p. ej. "¡Cuenta creada!"). |
 | **Layout** | Plantilla común (menú + pie) que envuelve todas las páginas. |
+
+| **Servicio (`Services/`)** | Clase con lógica de negocio (cálculos) separada del controlador y de las vistas. |
+| **`IValidatableObject`** | Interfaz que permite validaciones que dependen de varios campos o de la fecha de hoy. |
+| **Partial view** | Trozo de vista reutilizable (`_VerificationBadge`), insertado con `<partial name="..." />`. |
+| **Snapshot (foto)** | Copia de los datos en un momento dado, que no cambia aunque cambien los datos originales. |
+| **BOM UTF-8** | Bytes al inicio de un archivo que le indican a Excel que el texto es UTF-8 (tildes y €). |
+| **CRUD** | Create, Read, Update, Delete: crear, ver, editar y eliminar registros. |
+| **`[Bind]` / lista blanca** | Indica qué campos del formulario se aceptan; el resto se ignora (contra el sobre-posting). |
+| **Desactivar (borrado lógico)** | Marcar `IsActive = false` en lugar de borrar la fila: el dato deja de usarse, pero se conserva. |
+| **Cultura** | Reglas de idioma y formato (fechas, separador decimal) con las que la app lee y muestra datos. |
+| **Model binding** | El paso en el que ASP.NET convierte los textos del formulario en propiedades C#. |
+| **Motor de reglas** | Código que decide algo a partir de datos (aquí: qué requisitos aplican según el perfil). |
+| **Offcanvas** | Panel de Bootstrap que se desliza desde un costado; se usa para el menú en celular. |
+| **SVG** | Formato de dibujo con vectores (líneas y formas) que se escribe como texto y se ve nítido en cualquier tamaño. |
+| **Partial view** reutilizable | Ej.: `_Icon`, `_ProgressRing`: piezas de vista que se insertan en varias páginas. |
+| **Código de estado HTTP** | Número con el que el servidor responde: 200 bien, 400 petición inválida, 403 sin permiso, 404 no existe, 500 error del servidor. |
+| **Filtro global** | Regla que ASP.NET aplica a todas las acciones (p. ej. exigir el token antiforgery en todo POST). |
+| **Revocar una sesión** | Invalidar la cookie de alguien antes de que expire (p. ej. al desactivar su cuenta). |
 
 *(Se ampliará en los siguientes sprints.)*
 

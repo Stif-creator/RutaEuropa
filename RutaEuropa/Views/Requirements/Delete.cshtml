@@ -1,0 +1,30 @@
+@model RutaEuropa.Models.Requirement
+@{
+    ViewData["Title"] = "Eliminar requisito";
+    int usage = (int)ViewBag.UsageCount;
+}
+
+<h1 class="page-title mb-3">¿Eliminar "@Model.Title"?</h1>
+
+@if (usage > 0)
+{
+    <div class="alert alert-warning">
+        Este requisito está <strong>en uso</strong> (@usage checklist(s) o documento(s)).
+        No se borrará: se <strong>desactivará</strong> y dejará de aparecer en el checklist. Puedes reactivarlo desde "Editar".
+    </div>
+}
+else
+{
+    <div class="alert alert-danger">Nadie usa este requisito, así que se borrará definitivamente.</div>
+}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <partial name="_RequirementInfo" model="Model" />
+    </div>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.RequirementId" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">@(usage > 0 ? "Desactivar" : "Eliminar")</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+</form>

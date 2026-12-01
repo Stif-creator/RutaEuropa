@@ -1,0 +1,33 @@
+@model List<RutaEuropa.Models.OfficialSource>
+@{
+    ViewData["Title"] = "Fuentes oficiales";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="page-title">🏛 Fuentes oficiales</h1>
+    <a asp-action="Create" class="btn btn-primary btn-sm">+ Nueva fuente</a>
+</div>
+<p class="text-muted small">Cada curso, costo o requisito verificado indica de qué fuente sale el dato.</p>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>Nombre</th><th>URL</th><th class="text-end">En uso por</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                int usage = (s.Courses?.Count ?? 0) + (s.CostItems?.Count ?? 0) + (s.Requirements?.Count ?? 0);
+                <tr>
+                    <td>@s.Name</td>
+                    <td><a href="@s.Url" target="_blank" rel="noopener noreferrer">@s.Url ↗</a></td>
+                    <td class="text-end">@usage dato(s)</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@s.OfficialSourceId" class="btn btn-sm btn-outline-primary">Editar</a>
+                        <a asp-action="Delete" asp-route-id="@s.OfficialSourceId" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

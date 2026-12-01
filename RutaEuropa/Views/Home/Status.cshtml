@@ -1,0 +1,33 @@
+@{
+    int code = (int)ViewBag.Code;
+    (string Title, string Text) info = code switch
+    {
+        404 => ("Página no encontrada", "La página que buscas no existe o no tienes acceso a ella. Revisa la dirección o vuelve al inicio."),
+        400 => ("Solicitud no válida", "No pudimos procesar el formulario. Puede que la página haya estado abierta mucho tiempo: vuelve atrás, recarga y prueba otra vez."),
+        403 => ("Acceso denegado", "No tienes permiso para ver esta página."),
+        _ => ("Algo salió mal", "Ocurrió un problema inesperado. Intenta de nuevo en unos minutos.")
+    };
+    ViewData["Title"] = info.Title;
+    bool loggedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9 col-lg-7">
+        <div class="re-card text-center py-5 px-4">
+            <div class="error-code">@code</div>
+            <h1 class="page-title mb-2">@info.Title</h1>
+            <p class="text-muted mb-4">@info.Text</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                @if (loggedIn)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary btn-pill">Ir a mi inicio</a>
+                }
+                else
+                {
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-pill">Ir a la portada</a>
+                }
+                <a href="javascript:history.back()" class="btn btn-outline-primary btn-pill">Volver atrás</a>
+            </div>
+        </div>
+    </div>
+</div>

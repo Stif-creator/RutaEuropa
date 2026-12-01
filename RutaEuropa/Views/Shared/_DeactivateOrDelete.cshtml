@@ -1,0 +1,18 @@
+@model int
+@* Botones de la pantalla "Eliminar" para servicios y costos (nadie los referencia en la BD).
+   Recomendado: DESACTIVAR (se puede deshacer). Borrar: definitivo. El modelo es el id. *@
+<div class="alert alert-info">
+    <strong>Recomendado: desactivar.</strong> Deja de aparecer en la calculadora, pero se puede reactivar desde "Editar".
+    Los presupuestos ya guardados no cambian en ningún caso (guardan una copia).
+</div>
+<div class="d-flex flex-wrap gap-2">
+    <form asp-action="Delete" asp-route-id="@Model" method="post">
+        <button type="submit" class="btn btn-warning">Desactivar</button>
+    </form>
+    <form asp-action="Delete" asp-route-id="@Model" method="post"
+          onsubmit="return confirm('¿Borrar definitivamente? No se puede deshacer.');">
+        <input type="hidden" name="permanently" value="true" />
+        <button type="submit" class="btn btn-outline-danger">Borrar definitivamente</button>
+    </form>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+</div>

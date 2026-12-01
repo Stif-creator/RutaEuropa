@@ -23,6 +23,9 @@ namespace RutaEuropa.Data
         private const string AdminPassword = "Admin123!";
         private const string StudentEmail = "estudiante@rutaeuropa.test";
         private const string StudentPassword = "Estudiante123!";
+        // Segunda estudiante demo con OTRO perfil (menor de edad y con rechazo de visa previo),
+        // para mostrar en la presentación que el checklist cambia según el perfil.
+        private const string Student2Email = "estudiante2@rutaeuropa.test";
 
         public static async Task SeedAsync(AppDbContext context)
         {
@@ -33,6 +36,57 @@ namespace RutaEuropa.Data
             await SeedAgencyServicesAsync(context);
             await SeedCostItemsAsync(context);
             await SeedRequirementsAsync(context);
+            await SeedDemoDataAsync(context);
+        }
+
+        // Datos para la DEMOSTRACIÓN (Sprint 6). Va al final porque usa cursos ya sembrados.
+        private static async Task SeedDemoDataAsync(AppDbContext context)
+        {
+            var hasher = new PasswordHasher<User>();
+            int studentRolId = (await context.Rols.FirstAsync(r => r.RolName == RoleStudent)).RolId;
+
+            if (!await context.Users.AnyAsync(u => u.Email == Student2Email))
+            {
+                var intensive = await context.Courses.FirstOrDefaultAsync(c => c.Name == "Inglés Intensivo");
+                var student2 = new User
+                {
+                    FullName = "Lucía Demo",
+                    Email = Student2Email,
+                    RolId = studentRolId,
+                    StudentProfile = new StudentProfile
+                    {
+                        Phone = "+591 70000002",
+                        // Fecha relativa a HOY: siempre tendrá 16 años, aunque la demo sea otro año.
+                        BirthDate = DateTime.Today.AddYears(-16),
+                        CityOfResidence = "Santa Cruz",
+                        Occupation = "Estudiante de colegio",
+                        DesiredStartDate = DateTime.Today.AddMonths(6),
+                        CourseWeeks = 12,
+                        PreferredCourseId = intensive?.CourseId,
+                        HasPreviousVisaRefusal = true,
+                        PlansToWork = false
+                    }
+                };
+                student2.PasswordHash = hasher.HashPassword(student2, StudentPassword);
+                context.Users.Add(student2);
+                await context.SaveChangesAsync();
+            }
+
+            // Una solicitud de ejemplo del estudiante demo, para que el Admin vea cómo se atienden.
+            var student = await context.Users.FirstOrDefaultAsync(u => u.Email == StudentEmail);
+            if (student != null && !await context.AdvisorRequests.AnyAsync(a => a.UserId == student.UserId))
+            {
+                context.AdvisorRequests.Add(new AdvisorRequest
+                {
+                    UserId = student.UserId,
+                    FullName = student.FullName,
+                    Email = student.Email,
+                    Message = "EJEMPLO: Hola, quisiera saber si puedo empezar el curso en marzo y qué documentos debo preparar primero.",
+                    Status = AdvisorRequestStatus.New,
+                    CreatedAt = DateTime.Now
+                });
+                await context.SaveChangesAsync();
+            }
         }
 
         private static async Task SeedRolesAsync(AppDbContext context)

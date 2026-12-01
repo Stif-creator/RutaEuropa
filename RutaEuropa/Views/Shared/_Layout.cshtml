@@ -3,7 +3,43 @@
     // Datos del usuario que vienen de los claims de la cookie.
     bool isLoggedIn = User.Identity?.IsAuthenticated == true;
     bool isAdmin = User.IsInRole("Admin");
-    bool isStudent = User.IsInRole("Student");
+    string fullName = User.Identity?.Name ?? "";
+
+    // Iniciales para el "avatar" (p. ej. "Estudiante Demo" → "ED").
+    string initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
+
+    // Controlador y acción de la página actual, para resaltar el menú.
+    string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    // Menú lateral según el rol: (texto, ícono, controlador, acción, acciones que también lo marcan activo).
+    var menu = isAdmin
+        ? new List<(string Text, string Icon, string Controller, string Action, string[]? Also)>
+        {
+            ("Panel", "grid", "Admin", "Index", null),
+            ("Solicitudes", "headset", "AdvisorRequests", "Index", null),
+            ("Cursos", "graduation", "Courses", "Index", new[] { "*" }),
+            ("Servicios", "briefcase", "AgencyServices", "Index", new[] { "*" }),
+            ("Costos", "euro", "CostItems", "Index", new[] { "*" }),
+            ("Requisitos", "list", "Requirements", "Index", new[] { "*" }),
+            ("Fuentes oficiales", "landmark", "OfficialSources", "Index", new[] { "*" }),
+            ("Tipo de cambio", "exchange", "Admin", "Settings", null),
+            ("Usuarios", "users", "Admin", "Users", null)
+        }
+        : new List<(string Text, string Icon, string Controller, string Action, string[]? Also)>
+        {
+            ("Inicio", "home", "Dashboard", "Index", null),
+            ("Mi Perfil", "user", "Profile", "Index", new[] { "Edit" }),
+            ("Mi Plan de Viaje", "checklist", "Checklist", "Index", null),
+            ("Mis Documentos", "file", "Documents", "Index", new[] { "*" }),
+            ("Presupuesto", "calculator", "Budget", "Index", new[] { "Save" }),
+            ("Mis Presupuestos", "folder", "Budget", "List", new[] { "Details" }),
+            ("Contacto", "headset", "AdvisorRequests", "Create", null)
+        };
+
+    bool IsActive(string controller, string action, string[]? also) =>
+        currentController == controller &&
+        (currentAction == action || (also != null && (also.Contains("*") || also.Contains(currentAction))));
 }
 <html lang="es">
 <head>
@@ -15,75 +51,134 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/RutaEuropa.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-re-primary mb-4">
+<body class="@(isLoggedIn ? "app-body" : "public-body")">
+
+@if (isLoggedIn)
+{
+    @* ================= Vista con sesión: barra lateral + barra superior ================= *@
+    <div class="app-shell">
+        <div class="sidebar-wrap">
+            @* offcanvas-lg: en pantallas grandes es una barra fija; en celular se abre con el botón ☰ *@
+            <aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1" aria-label="Menú principal">
+                <div class="offcanvas-header d-lg-none">
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Cerrar menú"></button>
+                </div>
+                <div class="sidebar-inner">
+                    <a class="brand" asp-controller="@(isAdmin ? "Admin" : "Dashboard")" asp-action="Index">
+                        <partial name="_BrandLogo" />
+                    </a>
+
+                    <nav class="sidebar-nav">
+                        @foreach (var item in menu)
+                        {
+                            bool active = IsActive(item.Controller, item.Action, item.Also);
+                            <a class="sidebar-link @(active ? "active" : "")" asp-controller="@item.Controller" asp-action="@item.Action"
+                               aria-current="@(active ? "page" : null)">
+                                <partial name="_Icon" model="item.Icon" />
+                                <span>@item.Text</span>
+                            </a>
+                        }
+                    </nav>
+
+                    <div class="sidebar-bottom">
+                        @* Cerrar sesión es un formulario POST: el tag helper agrega el token antiforgery *@
+                        <form asp-controller="Access" asp-action="Logout" method="post">
+                            <button type="submit" class="sidebar-link w-100">
+                                <partial name="_Icon" model='"logout"' />
+                                <span>Cerrar Sesión</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Abrir menú">
+                    <partial name="_Icon" model='"menu"' />
+                </button>
+                <div class="topbar-title">@ViewData["Title"]</div>
+
+                <div class="dropdown ms-auto">
+                    <button class="user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="avatar">@initials</span>
+                        <span class="d-none d-sm-inline">@fullName</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><span class="dropdown-item-text small text-muted">@(isAdmin ? "Administrador" : "Estudiante")</span></li>
+                        @if (!isAdmin)
+                        {
+                            <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index">Mi perfil</a></li>
+                        }
+                        <li><a class="dropdown-item" asp-controller="Home" asp-action="Privacy">Aviso legal</a></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form asp-controller="Access" asp-action="Logout" method="post">
+                                <button type="submit" class="dropdown-item">Cerrar sesión</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </header>
+
+            <main role="main" class="app-content">
+                <partial name="_Alerts" />
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <div class="footer-band">
+                    <span class="shamrock" aria-hidden="true">☘</span>
+                    <span><strong>Ruta Europa</strong> – Caminando juntos hacia nuevas oportunidades</span>
+                </div>
+                <p class="legal small">
+                    ⚠ <strong>Aviso legal:</strong> información orientativa, no garantiza resultados migratorios;
+                    verifica siempre en fuentes oficiales. <a asp-controller="Home" asp-action="Privacy">Leer el aviso completo</a>
+                </p>
+            </footer>
+        </div>
+    </div>
+}
+else
+{
+    @* ================= Vista pública (visitante) ================= *@
+    <header class="public-nav">
+        <nav class="navbar navbar-expand-md">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">✈ Ruta Europa</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                        aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menú">
+                <a class="brand brand-dark" asp-controller="Home" asp-action="Index"><partial name="_BrandLogo" /></a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav"
+                        aria-controls="publicNav" aria-expanded="false" aria-label="Abrir menú">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav me-auto">
-                        @if (!isLoggedIn)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Inicio</a></li>
-                        }
-                        @if (isStudent)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="Profile" asp-action="Index">Perfil</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="Budget" asp-action="Index">Presupuesto</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="Checklist" asp-action="Index">Checklist</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="Documents" asp-action="Index">Documentos</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="AdvisorRequests" asp-action="Create">Contactar asesor</a></li>
-                        }
-                        @if (isAdmin)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Panel Admin</a></li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav">
-                        @if (isLoggedIn)
-                        {
-                            <li class="nav-item">
-                                <span class="navbar-text me-3">👤 @User.Identity!.Name <span class="badge bg-light text-dark">@(isAdmin ? "Admin" : "Estudiante")</span></span>
-                            </li>
-                            <li class="nav-item">
-                                @* Cerrar sesión es un formulario POST: el tag helper agrega el token antiforgery *@
-                                <form asp-controller="Access" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-light btn-sm mt-1">Salir</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Access" asp-action="Login">Entrar</a></li>
-                            <li class="nav-item"><a class="btn btn-light btn-sm mt-1 ms-lg-2" asp-controller="Access" asp-action="Register">Registrarse</a></li>
-                        }
+                <div class="collapse navbar-collapse justify-content-end" id="publicNav">
+                    <ul class="navbar-nav align-items-md-center gap-md-2">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Inicio</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Access" asp-action="Login">Entrar</a></li>
+                        <li class="nav-item"><a class="btn btn-primary" asp-controller="Access" asp-action="Register">Registrarse</a></li>
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
 
-    <div class="container">
-        <main role="main" class="pb-4">
-            @RenderBody()
-        </main>
-    </div>
+    <main role="main" class="container public-content">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
 
-    <footer class="border-top footer bg-light">
-        <div class="container py-3 small text-muted">
-            <div>
-                ⚠ <strong>Aviso legal:</strong> Información orientativa, no garantiza resultados migratorios;
-                verifica siempre en fuentes oficiales.
-                <a asp-controller="Home" asp-action="Privacy">Leer el aviso completo</a>
-            </div>
-            <div class="mt-1">&copy; 2026 Ruta Europa · Bolivia → Irlanda · Estudios de inglés</div>
+    <footer class="container app-footer">
+        <div class="footer-band">
+            <span class="shamrock" aria-hidden="true">☘</span>
+            <span><strong>Ruta Europa</strong> – Caminando juntos hacia nuevas oportunidades</span>
         </div>
+        <p class="legal small">
+            ⚠ <strong>Aviso legal:</strong> información orientativa, no garantiza resultados migratorios;
+            verifica siempre en fuentes oficiales. <a asp-controller="Home" asp-action="Privacy">Leer el aviso completo</a>
+            · &copy; 2026 Ruta Europa · Bolivia → Irlanda
+        </p>
     </footer>
+}
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

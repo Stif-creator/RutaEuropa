@@ -1,0 +1,55 @@
+@model List<RutaEuropa.Models.Requirement>
+@using RutaEuropa.Models.Enums
+@using RutaEuropa.Models.ViewModels
+@{
+    ViewData["Title"] = "Requisitos";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="page-title">📋 Requisitos</h1>
+    <div class="d-flex gap-2">
+        <partial name="_StatusFilter" />
+        <a asp-action="Create" class="btn btn-primary btn-sm">+ Nuevo requisito</a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No hay requisitos con este filtro.</div>
+}
+else
+{
+    @foreach (var stage in new[] { RequirementStage.PreTravel, RequirementStage.PostArrival })
+    {
+        var items = Model.Where(r => r.Stage == stage).ToList();
+        <h2 class="h5 mt-3">@(stage == RequirementStage.PreTravel ? "✈ Antes del viaje" : "🇮🇪 Después de llegar") <span class="badge text-bg-light border">@items.Count</span></h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr><th>#</th><th>Requisito</th><th>Condición</th><th>Obligatorio</th><th>Verificación</th><th>Estado</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in items)
+                    {
+                        <tr class="@(r.IsActive ? "" : "table-secondary")">
+                            <td>@r.SortOrder</td>
+                            <td>@r.Title</td>
+                            <td class="small">@r.Condition.DisplayName()</td>
+                            <td>@(r.IsMandatory ? "Sí" : "No")</td>
+                            <td><partial name="_VerificationBadge" model="VerificationBadgeViewModel.From(r.LastVerifiedDate, r.OfficialSource)" /></td>
+                            <td class="text-nowrap">@(r.IsActive ? "✅ Activo" : "⛔ Inactivo")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@r.RequirementId" class="btn btn-sm btn-outline-primary">Editar</a>
+                                <a asp-action="Details" asp-route-id="@r.RequirementId" class="btn btn-sm btn-outline-secondary">Detalles</a>
+                                @if (r.IsActive)
+                                {
+                                    <a asp-action="Delete" asp-route-id="@r.RequirementId" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

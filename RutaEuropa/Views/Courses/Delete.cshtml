@@ -1,0 +1,31 @@
+@model RutaEuropa.Models.Course
+@{
+    ViewData["Title"] = "Eliminar curso";
+    int usage = (int)ViewBag.UsageCount;
+}
+
+<h1 class="page-title mb-3">¿Eliminar "@Model.Name"?</h1>
+
+@if (usage > 0)
+{
+    <div class="alert alert-warning">
+        Este curso está <strong>en uso</strong> (@usage perfil(es) o presupuesto(s)).
+        No se borrará: se <strong>desactivará</strong>. Dejará de aparecer en la calculadora y en el perfil,
+        pero los presupuestos guardados no cambian. Puedes reactivarlo desde "Editar".
+    </div>
+}
+else
+{
+    <div class="alert alert-danger">Nadie usa este curso, así que se borrará definitivamente.</div>
+}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <partial name="_CourseInfo" model="Model" />
+    </div>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.CourseId" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">@(usage > 0 ? "Desactivar" : "Eliminar")</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+</form>

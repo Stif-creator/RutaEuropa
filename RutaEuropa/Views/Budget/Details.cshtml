@@ -1,0 +1,78 @@
+@model RutaEuropa.Models.BudgetEstimate
+@using RutaEuropa.Models.Enums
+@{
+    ViewData["Title"] = "Detalle del presupuesto";
+    decimal? rate = ViewBag.EurToBobRate as decimal?;
+    string Bob(decimal eur) => rate.HasValue ? $"≈ Bs. {(eur * rate.Value):N2}" : "";
+    var payments = Model.Lines!.Where(l => l.CostType == CostType.Payment).ToList();
+    var funds = Model.Lines!.Where(l => l.CostType == CostType.ProofOfFunds).ToList();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="page-title">Presupuesto del @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</h1>
+        <p class="text-muted mb-0">@(Model.Course?.Name ?? "(curso eliminado)") · @Model.Weeks semanas</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportCsv" asp-route-id="@Model.BudgetEstimateId" class="btn btn-outline-secondary">⬇ Descargar CSV</a>
+        <a asp-action="List" class="btn btn-outline-primary">Volver a mis presupuestos</a>
+    </div>
+</div>
+
+<p class="small text-muted">Este presupuesto es una "foto" del momento en que se guardó: si los precios cambian después, aquí no cambian.</p>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-success shadow-sm h-100">
+            <div class="card-header bg-re-primary text-white"><h2 class="h5 mb-0">💳 Lo que pagarás (Pagos)</h2></div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead><tr><th>Concepto</th><th class="text-end">Monto (EUR)</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in payments)
+                        {
+                            <tr><td>@l.Concept</td><td class="text-end text-nowrap">@l.AmountEur.ToString("N2")</td></tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold">
+                            <td>TOTAL A PAGAR <span class="small fw-normal d-block">@Bob(Model.TotalPaymentsEur)</span></td>
+                            <td class="text-end text-nowrap">€ @Model.TotalPaymentsEur.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-info shadow-sm h-100">
+            <div class="card-header bg-info-subtle"><h2 class="h5 mb-0">🏦 Lo que debes tener disponible / demostrar (Fondos)</h2></div>
+            <div class="card-body">
+                <p class="small text-muted"><strong>No es un pago:</strong> es dinero que debes poder demostrar que tienes.</p>
+                <table class="table table-sm">
+                    <thead><tr><th>Concepto</th><th class="text-end">Monto (EUR)</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in funds)
+                        {
+                            <tr><td>@l.Concept</td><td class="text-end text-nowrap">@l.AmountEur.ToString("N2")</td></tr>
+                        }
+                        @if (!funds.Any())
+                        {
+                            <tr><td colspan="2" class="text-muted">Sin fondos a demostrar.</td></tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold">
+                            <td>TOTAL FONDOS A DEMOSTRAR <span class="small fw-normal d-block">@Bob(Model.TotalFundsEur)</span></td>
+                            <td class="text-end text-nowrap">€ @Model.TotalFundsEur.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-warning small mt-4">
+    ⚠ Estimación orientativa. No garantiza resultados migratorios; verifica siempre en fuentes oficiales.
+</div>

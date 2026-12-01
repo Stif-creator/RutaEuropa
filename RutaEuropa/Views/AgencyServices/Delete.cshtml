@@ -1,0 +1,18 @@
+@model RutaEuropa.Models.AgencyService
+@{
+    ViewData["Title"] = "Eliminar servicio";
+}
+
+<h1 class="page-title mb-3">¿Eliminar "@Model.Name"?</h1>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Precio</dt><dd class="col-sm-9">€ @Model.PriceEur.ToString("N2")</dd>
+            <dt class="col-sm-3">Descripción</dt><dd class="col-sm-9">@(Model.Description ?? "—")</dd>
+            <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">@(Model.IsActive ? "✅ Activo" : "⛔ Inactivo")</dd>
+        </dl>
+    </div>
+</div>
+
+<partial name="_DeactivateOrDelete" model="Model.AgencyServiceId" />

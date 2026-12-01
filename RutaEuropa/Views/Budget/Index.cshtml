@@ -1,0 +1,172 @@
+@model RutaEuropa.Models.ViewModels.BudgetViewModel
+@{
+    ViewData["Title"] = "Calculadora de presupuesto";
+    string Bob(decimal eur) => Model.EurToBobRate.HasValue ? $"≈ Bs. {(eur * Model.EurToBobRate.Value):N2}" : "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="page-title">Calculadora de presupuesto</h1>
+    <a asp-action="List" class="btn btn-outline-primary">📁 Mis presupuestos</a>
+</div>
+
+<div class="alert alert-warning small">
+    ⚠ <strong>Aviso:</strong> es una <strong>estimación orientativa</strong> con datos que pueden no estar verificados.
+    No garantiza resultados migratorios; confirma siempre los montos en fuentes oficiales.
+</div>
+
+@* ---------- Formulario ---------- *@
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-4">
+        <form asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label asp-for="CourseId" class="form-label"></label>
+                    <select asp-for="CourseId" asp-items="Model.Courses" class="form-select">
+                        <option value="">— Elige un curso —</option>
+                    </select>
+                    <span asp-validation-for="CourseId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Weeks" class="form-label"></label>
+                    <input asp-for="Weeks" class="form-control" />
+                    <span asp-validation-for="Weeks" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <h2 class="h6 mt-2">Servicios de la agencia (opcionales)</h2>
+                    @foreach (var s in Model.Services)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="SelectedServiceIds" value="@s.AgencyServiceId"
+                                   id="svc_@s.AgencyServiceId" checked="@Model.SelectedServiceIds.Contains(s.AgencyServiceId)" />
+                            <label class="form-check-label" for="svc_@s.AgencyServiceId">@s.Name — € @s.PriceEur.ToString("N2")</label>
+                        </div>
+                    }
+                    @if (!Model.Services.Any())
+                    {
+                        <p class="text-muted small">No hay servicios disponibles.</p>
+                    }
+                </div>
+
+                <div class="col-md-6">
+                    <h2 class="h6 mt-2">Costos opcionales</h2>
+                    @foreach (var c in Model.OptionalCostItems)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="SelectedCostItemIds" value="@c.CostItemId"
+                                   id="cost_@c.CostItemId" checked="@Model.SelectedCostItemIds.Contains(c.CostItemId)" />
+                            <label class="form-check-label" for="cost_@c.CostItemId">
+                                @c.Name — € @c.AmountEur.ToString("N2")@(c.IsPerWeek ? " /semana" : "")
+                                <span class="badge @(c.CostType == RutaEuropa.Models.Enums.CostType.Payment ? "bg-re-primary" : "text-bg-info")">
+                                    @(c.CostType == RutaEuropa.Models.Enums.CostType.Payment ? "Pago" : "Fondos")
+                                </span>
+                            </label>
+                        </div>
+                    }
+                    <p class="small text-muted mt-2 mb-0">
+                        Siempre se incluyen (obligatorios): @string.Join(", ", Model.MandatoryCostItems.Select(c => c.Name)).
+                    </p>
+                </div>
+            </div>
+
+            <div class="text-end mt-3">
+                <button type="submit" class="btn btn-primary">Calcular</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---------- Resultado: DOS bloques separados, nunca un total general ---------- *@
+@if (Model.Result != null)
+{
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-success shadow-sm h-100">
+                <div class="card-header bg-re-primary text-white">
+                    <h2 class="h5 mb-0">💳 Lo que pagarás (Pagos)</h2>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">Dinero que vas a gastar: curso, servicios, pasaje, seguro, alojamiento…</p>
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Concepto</th><th class="text-end">Monto (EUR)</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            @foreach (var line in Model.Result.PaymentLines)
+                            {
+                                <tr>
+                                    <td>@line.Concept</td>
+                                    <td class="text-end text-nowrap">@line.AmountEur.ToString("N2")</td>
+                                    <td><partial name="_VerificationBadge" model="line.ToBadge()" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td>TOTAL A PAGAR</td>
+                                <td class="text-end text-nowrap">€ @Model.Result.TotalPaymentsEur.ToString("N2")</td>
+                                <td class="small fw-normal">@Bob(Model.Result.TotalPaymentsEur)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-info shadow-sm h-100">
+                <div class="card-header bg-info-subtle">
+                    <h2 class="h5 mb-0">🏦 Lo que debes tener disponible / demostrar (Fondos)</h2>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted"><strong>No es un pago:</strong> es dinero que debes poder demostrar que tienes (por ejemplo, en tu cuenta bancaria).</p>
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Concepto</th><th class="text-end">Monto (EUR)</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            @foreach (var line in Model.Result.FundLines)
+                            {
+                                <tr>
+                                    <td>@line.Concept</td>
+                                    <td class="text-end text-nowrap">@line.AmountEur.ToString("N2")</td>
+                                    <td><partial name="_VerificationBadge" model="line.ToBadge()" /></td>
+                                </tr>
+                            }
+                            @if (!Model.Result.FundLines.Any())
+                            {
+                                <tr><td colspan="3" class="text-muted">No hay fondos a demostrar en este cálculo.</td></tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td>TOTAL FONDOS A DEMOSTRAR</td>
+                                <td class="text-end text-nowrap">€ @Model.Result.TotalFundsEur.ToString("N2")</td>
+                                <td class="small fw-normal">@Bob(Model.Result.TotalFundsEur)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p class="small text-muted mt-3">ℹ Los dos totales <strong>no se suman</strong>: uno es lo que gastas y el otro lo que debes tener disponible.</p>
+
+    @* Guardar: se reenvían solo las ELECCIONES; el servidor vuelve a calcular con los precios de la BD. *@
+    <form asp-action="Save" method="post" class="text-end mb-4">
+        <input type="hidden" name="CourseId" value="@Model.CourseId" />
+        <input type="hidden" name="Weeks" value="@Model.Weeks" />
+        @foreach (var id in Model.SelectedServiceIds)
+        {
+            <input type="hidden" name="SelectedServiceIds" value="@id" />
+        }
+        @foreach (var id in Model.SelectedCostItemIds)
+        {
+            <input type="hidden" name="SelectedCostItemIds" value="@id" />
+        }
+        <button type="submit" class="btn btn-success">💾 Guardar presupuesto</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

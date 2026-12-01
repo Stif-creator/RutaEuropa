@@ -1,0 +1,18 @@
+@model RutaEuropa.Models.Requirement
+@using RutaEuropa.Models.Enums
+@using RutaEuropa.Models.ViewModels
+@* Datos del requisito, reutilizados en Details y Delete. *@
+<dl class="row">
+    <dt class="col-sm-4">Etapa</dt>
+    <dd class="col-sm-8">@(Model.Stage == RequirementStage.PreTravel ? "Antes del viaje" : "Después de llegar") (orden @Model.SortOrder)</dd>
+    <dt class="col-sm-4">Condición</dt>
+    <dd class="col-sm-8">@Model.Condition.DisplayName()</dd>
+    <dt class="col-sm-4">Obligatorio</dt>
+    <dd class="col-sm-8">@(Model.IsMandatory ? "Sí" : "No")</dd>
+    <dt class="col-sm-4">Descripción</dt>
+    <dd class="col-sm-8">@(Model.Description ?? "—")</dd>
+    <dt class="col-sm-4">Verificación</dt>
+    <dd class="col-sm-8"><partial name="_VerificationBadge" model="VerificationBadgeViewModel.From(Model.LastVerifiedDate, Model.OfficialSource)" /></dd>
+    <dt class="col-sm-4">Estado</dt>
+    <dd class="col-sm-8">@(Model.IsActive ? "✅ Activo" : "⛔ Inactivo")</dd>
+</dl>

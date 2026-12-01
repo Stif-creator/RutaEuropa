@@ -1,0 +1,12 @@
+@* Filtro simple Activos / Inactivos / Todos. Usa ViewBag.Status ("active", "inactive" o "all"). *@
+@{
+    string status = ViewBag.Status as string ?? "active";
+    var options = new[] { ("active", "Activos"), ("inactive", "Inactivos"), ("all", "Todos") };
+}
+<div class="btn-group btn-group-sm" role="group" aria-label="Filtrar por estado">
+    @foreach (var (value, text) in options)
+    {
+        <a asp-action="Index" asp-route-status="@value"
+           class="btn @(status == value ? "btn-primary" : "btn-outline-primary")">@text</a>
+    }
+</div>

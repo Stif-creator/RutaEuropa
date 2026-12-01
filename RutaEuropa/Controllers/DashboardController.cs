@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Models.Enums;
 using RutaEuropa.Models.ViewModels;
+using RutaEuropa.Services;
 
 namespace RutaEuropa.Controllers
 {
@@ -20,23 +22,38 @@ namespace RutaEuropa.Controllers
 
         public async Task<IActionResult> Index()
         {
+            // El Admin no tiene "dashboard de estudiante": va a su panel.
+            if (User.IsInRole("Admin")) return RedirectToAction("Index", "Admin");
+
             // El id SIEMPRE se toma del claim de la cookie, nunca de la URL ni del formulario.
             int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var lastBudget = await _context.BudgetEstimates
                 .AsNoTracking()
+                .Include(b => b.Course)
                 .Where(b => b.UserId == userId)
                 .OrderByDescending(b => b.CreatedAt)
                 .FirstOrDefaultAsync();
 
+            // Perfil + requisitos que le aplican + completados (la misma "foto" que usa el Checklist).
+            var checklist = await ChecklistSnapshot.LoadAsync(_context, userId);
+
             var model = new DashboardViewModel
             {
                 FullName = User.Identity!.Name ?? string.Empty,
-                ProfilePercent = 0,   // placeholder: se calcula en el Sprint 3
-                ChecklistPercent = 0, // placeholder: se calcula en el Sprint 5
+                ProfilePercent = ProfileCompletion.Calculate(checklist.Profile),
+                ChecklistPercent = checklist.Percent(),
+                ChecklistCompleted = checklist.CompletedCount(),
+                ChecklistTotal = checklist.TotalCount(),
+                DocumentsTotal = await _context.UserDocuments.CountAsync(d => d.UserId == userId),
+                DocumentsPending = await _context.UserDocuments.CountAsync(d => d.UserId == userId && d.Status != DocumentStatus.Ready),
+                AdvisorRequestsTotal = await _context.AdvisorRequests.CountAsync(a => a.UserId == userId),
+                AdvisorRequestsWaiting = await _context.AdvisorRequests.CountAsync(a => a.UserId == userId && a.Status == AdvisorRequestStatus.New),
                 LastBudgetPaymentsEur = lastBudget?.TotalPaymentsEur,
                 LastBudgetFundsEur = lastBudget?.TotalFundsEur,
-                LastBudgetDate = lastBudget?.CreatedAt
+                LastBudgetDate = lastBudget?.CreatedAt,
+                LastBudgetCourse = lastBudget?.Course?.Name,
+                LastBudgetId = lastBudget?.BudgetEstimateId
             };
 
             return View(model);

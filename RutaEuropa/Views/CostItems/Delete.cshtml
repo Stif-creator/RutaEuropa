@@ -1,0 +1,21 @@
+@model RutaEuropa.Models.CostItem
+@using RutaEuropa.Models.Enums
+@using RutaEuropa.Models.ViewModels
+@{
+    ViewData["Title"] = "Eliminar costo";
+}
+
+<h1 class="page-title mb-3">¿Eliminar "@Model.Name"?</h1>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">@(Model.CostType == CostType.Payment ? "💳 Pago" : "🏦 Fondos a demostrar")</dd>
+            <dt class="col-sm-3">Monto</dt><dd class="col-sm-9">€ @Model.AmountEur.ToString("N2") @(Model.IsPerWeek ? "por semana" : "")</dd>
+            <dt class="col-sm-3">Descripción</dt><dd class="col-sm-9">@(Model.Description ?? "—")</dd>
+            <dt class="col-sm-3">Verificación</dt><dd class="col-sm-9"><partial name="_VerificationBadge" model="VerificationBadgeViewModel.From(Model.LastVerifiedDate, Model.OfficialSource)" /></dd>
+        </dl>
+    </div>
+</div>
+
+<partial name="_DeactivateOrDelete" model="Model.CostItemId" />

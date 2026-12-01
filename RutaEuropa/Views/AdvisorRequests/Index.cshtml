@@ -1,0 +1,71 @@
+@model List<RutaEuropa.Models.AdvisorRequest>
+@using RutaEuropa.Models.Enums
+@{
+    ViewData["Title"] = "Solicitudes al asesor";
+    string status = (string)ViewBag.Status;
+    int newCount = (int)ViewBag.NewCount;
+    var filters = new[] { ("new", $"Nuevas ({newCount})"), ("attended", "Atendidas"), ("all", "Todas") };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Solicitudes al asesor</h1>
+        <p class="page-subtitle">Consultas enviadas por los estudiantes. Respóndelas por correo o teléfono y márcalas como atendidas.</p>
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filtrar por estado">
+        @foreach (var (value, text) in filters)
+        {
+            <a asp-action="Index" asp-route-status="@value" class="btn @(status == value ? "btn-primary" : "btn-outline-primary")">@text</a>
+        }
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="re-card text-center py-5">
+        <div class="empty-icon"><partial name="_Icon" model='"headset"' /></div>
+        <p class="mb-0">@(status == "new" ? "¡Todo al día! No hay solicitudes nuevas." : "No hay solicitudes con este filtro.")</p>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var r in Model)
+        {
+            bool isNew = r.Status == AdvisorRequestStatus.New;
+            <div class="re-card @(isNew ? "" : "opacity-75")">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div>
+                        <div class="fw-semibold">@r.FullName</div>
+                        <div class="small">
+                            <a href="mailto:@r.Email">@r.Email</a>
+                            @if (!string.IsNullOrEmpty(r.Phone))
+                            {
+                                <span class="text-muted"> · @r.Phone</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-muted">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                        @if (isNew)
+                        {
+                            <span class="badge bg-warning-subtle text-warning-emphasis">🔔 Nueva</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success-subtle text-success-emphasis">✅ Atendida</span>
+                        }
+                    </div>
+                </div>
+                <p class="mt-2 mb-2" style="white-space: pre-line">@r.Message</p>
+                @if (isNew)
+                {
+                    <form asp-action="MarkAttended" asp-route-id="@r.AdvisorRequestId" method="post" class="text-end">
+                        <input type="hidden" name="status" value="@status" />
+                        <button type="submit" class="btn btn-sm btn-primary"><partial name="_Icon" model='"check"' /> Marcar atendida</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+}

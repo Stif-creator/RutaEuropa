@@ -1,0 +1,65 @@
+@model RutaEuropa.Models.ViewModels.CostItemFormViewModel
+@using RutaEuropa.Models.Enums
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="CostItem.Name" class="form-label"></label>
+        <input asp-for="CostItem.Name" class="form-control" />
+        <span asp-validation-for="CostItem.Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="CostItem.AmountEur" class="form-label"></label>
+        <input asp-for="CostItem.AmountEur" class="form-control" />
+        <div class="form-text">Usa punto para los decimales.</div>
+        <span asp-validation-for="CostItem.AmountEur" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="CostItem.CostType" class="form-label"></label>
+        <select asp-for="CostItem.CostType" asp-items="Html.GetEnumSelectList<CostType>()" class="form-select"></select>
+        <span asp-validation-for="CostItem.CostType" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <div class="form-text mt-0">
+            💳 <strong>Pago:</strong> dinero que el estudiante gasta. 🏦 <strong>Fondos a demostrar:</strong> dinero que debe tener disponible (no se gasta).
+            En la calculadora van en bloques separados.
+        </div>
+    </div>
+    <div class="col-12">
+        <label asp-for="CostItem.Description" class="form-label"></label>
+        <textarea asp-for="CostItem.Description" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="CostItem.Description" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="CostItem.OfficialSourceId" class="form-label"></label>
+        <select asp-for="CostItem.OfficialSourceId" asp-items="Model.Sources" class="form-select">
+            <option value="">— Sin fuente —</option>
+        </select>
+        <span asp-validation-for="CostItem.OfficialSourceId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="CostItem.LastVerifiedDate" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="CostItem.LastVerifiedDate" class="form-control" />
+            <button type="button" class="btn btn-outline-success" data-today-target="@Html.IdFor(m => m.CostItem.LastVerifiedDate)">Marcar como verificado hoy</button>
+        </div>
+        <div class="form-text">Vacío = "⚠ Sin verificar".</div>
+        <span asp-validation-for="CostItem.LastVerifiedDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 d-flex flex-wrap gap-4">
+        <div class="form-check">
+            <input asp-for="CostItem.IsPerWeek" class="form-check-input" />
+            <label asp-for="CostItem.IsPerWeek" class="form-check-label"></label>
+        </div>
+        <div class="form-check">
+            <input asp-for="CostItem.IsMandatory" class="form-check-input" />
+            <label asp-for="CostItem.IsMandatory" class="form-check-label"></label>
+            <div class="form-text mt-0">Obligatorio = se suma siempre. Si no, el estudiante lo elige con una casilla.</div>
+        </div>
+        <div class="form-check">
+            <input asp-for="CostItem.IsActive" class="form-check-input" />
+            <label asp-for="CostItem.IsActive" class="form-check-label"></label>
+        </div>
+    </div>
+</div>

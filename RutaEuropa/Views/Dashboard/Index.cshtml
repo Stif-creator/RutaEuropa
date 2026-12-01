@@ -1,62 +1,167 @@
 @model RutaEuropa.Models.ViewModels.DashboardViewModel
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Inicio";
+    var quickLinks = new[]
+    {
+        (Title: "Mi Plan de Viaje", Text: "Consulta y sigue los pasos de tu proceso.", Icon: "plane", Color: "blue", Controller: "Checklist", Action: "Index"),
+        (Title: "Calculadora de Costos", Text: "Conoce tu presupuesto completo.", Icon: "calculator", Color: "green", Controller: "Budget", Action: "Index"),
+        (Title: "Mis Documentos", Text: "Lleva el control de cada papel.", Icon: "file", Color: "purple", Controller: "Documents", Action: "Index"),
+        (Title: "Mis Presupuestos", Text: "Revisa y descarga tus cálculos.", Icon: "folder", Color: "orange", Controller: "Budget", Action: "List")
+    };
 }
 
-<h1 class="h3 mb-4">Hola, @Model.FullName 👋</h1>
+@* ---------- Banner ---------- *@
+<section class="hero-banner mb-4">
+    <div class="hero-text">
+        <p class="text-muted fw-semibold mb-2">¡Hola, @Model.FirstName! 👋</p>
+        <h1 class="hero-title">Tu sueño de estudiar en <span class="accent">Irlanda</span>, más cerca que nunca</h1>
+        <p class="hero-lead">Accede a información organizada, planifica tu viaje y recibe el acompañamiento que necesitas.</p>
+        <a asp-controller="Checklist" asp-action="Index" class="btn btn-primary btn-pill btn-lg">
+            <partial name="_Icon" model='"plane"' /> Explorar mi plan de viaje <partial name="_Icon" model='"arrow-right"' />
+        </a>
+    </div>
+    <div class="hero-art"><partial name="_HeroArt" /></div>
+    <div class="hero-tagline d-none d-md-block">Study · Travel · Grow <span class="shamrock">☘</span></div>
+</section>
 
+@* ---------- Accesos rápidos ---------- *@
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card card-stat h-100 shadow-sm">
-            <div class="card-body">
-                <h2 class="h6 text-muted">Perfil completo</h2>
-                <div class="display-6">@Model.ProfilePercent%</div>
-                <div class="progress my-2" role="progressbar" aria-label="Perfil completo" aria-valuenow="@Model.ProfilePercent" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar bg-success" style="width: @Model.ProfilePercent%"></div>
+    @foreach (var q in quickLinks)
+    {
+        <div class="col-sm-6 col-xl-3">
+            <a asp-controller="@q.Controller" asp-action="@q.Action" class="re-card quick-card">
+                <span class="icon-bubble bubble-@q.Color"><partial name="_Icon" model="q.Icon" /></span>
+                <span>
+                    <h3>@q.Title</h3>
+                    <p>@q.Text</p>
+                </span>
+                <span class="chev"><partial name="_Icon" model='"chevron-right"' /></span>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    @* ---------- Tu progreso ---------- *@
+    <div class="col-md-6 col-xxl-4">
+        <div class="re-card h-100">
+            <div class="card-title-row">
+                <span class="text-warning"><partial name="_Icon" model='"star"' /></span>
+                <h2>Tu progreso</h2>
+                <a asp-controller="Checklist" asp-action="Index" class="link-more">Ver detalles →</a>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3 progress-lg">
+                <partial name="_ProgressRing" model="Model.StepsPercent" />
+                <div>
+                    <div class="fw-bold">@(Model.StepsDone == 4 ? "¡Todo listo!" : Model.StepsDone >= 2 ? "¡Vas muy bien!" : "¡Buen comienzo!")</div>
+                    <div class="small text-muted mb-2">Has completado @Model.StepsDone de 4 pasos principales.</div>
+                    <ul class="steps small">
+                        @foreach (var step in Model.Steps)
+                        {
+                            <li>
+                                <span class="step-dot @(step.Done ? "done" : "")">
+                                    @if (step.Done)
+                                    {
+                                        <partial name="_Icon" model='"check"' />
+                                    }
+                                </span>
+                                @step.Text
+                            </li>
+                        }
+                    </ul>
                 </div>
-                <a asp-controller="Profile" asp-action="Index" class="btn btn-sm btn-outline-primary">Completar perfil</a>
+            </div>
+            <hr />
+            <div class="small">
+                <div class="d-flex justify-content-between"><span>Perfil</span><span>@Model.ProfilePercent%</span></div>
+                <div class="progress mb-2" style="height:6px" role="progressbar" aria-label="Perfil" aria-valuenow="@Model.ProfilePercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" style="width:@Model.ProfilePercent%"></div>
+                </div>
+                <div class="d-flex justify-content-between"><span>Plan de viaje (@Model.ChecklistCompleted/@Model.ChecklistTotal)</span><span>@Model.ChecklistPercent%</span></div>
+                <div class="progress" style="height:6px" role="progressbar" aria-label="Plan de viaje" aria-valuenow="@Model.ChecklistPercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" style="width:@Model.ChecklistPercent%"></div>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card card-stat h-100 shadow-sm">
-            <div class="card-body">
-                <h2 class="h6 text-muted">Checklist</h2>
-                <div class="display-6">@Model.ChecklistPercent%</div>
-                <div class="progress my-2" role="progressbar" aria-label="Checklist" aria-valuenow="@Model.ChecklistPercent" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar bg-success" style="width: @Model.ChecklistPercent%"></div>
-                </div>
-                <a asp-controller="Checklist" asp-action="Index" class="btn btn-sm btn-outline-primary">Ver checklist</a>
+    @* ---------- Último presupuesto + documentos ---------- *@
+    <div class="col-md-6 col-xxl-4">
+        <div class="re-card h-100 d-flex flex-column">
+            <div class="card-title-row">
+                <span class="text-re-green"><partial name="_Icon" model='"calculator"' /></span>
+                <h2>Tu último presupuesto</h2>
+                <a asp-controller="Budget" asp-action="List" class="link-more">Ver todos →</a>
             </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card card-stat h-100 shadow-sm">
-            <div class="card-body">
-                <h2 class="h6 text-muted">Último presupuesto</h2>
-                @if (Model.LastBudgetDate == null)
+            @if (Model.LastBudgetDate == null)
+            {
+                <p class="text-muted">Todavía no guardaste ningún presupuesto.</p>
+                <a asp-controller="Budget" asp-action="Index" class="btn btn-primary mt-auto align-self-start">Calcular mi presupuesto</a>
+            }
+            else
+            {
+                <p class="small text-muted mb-2">@Model.LastBudgetCourse · @Model.LastBudgetDate.Value.ToString("dd/MM/yyyy")</p>
+                @* Pagos y fondos se muestran por separado: nunca se suman *@
+                <div class="d-flex justify-content-between align-items-center p-2 rounded-3 mb-2" style="background:#eef6f1">
+                    <span>💳 Lo que pagarás</span><strong>€ @Model.LastBudgetPaymentsEur!.Value.ToString("N2")</strong>
+                </div>
+                <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background:#eaf3fb">
+                    <span>🏦 Fondos a demostrar</span><strong>€ @Model.LastBudgetFundsEur!.Value.ToString("N2")</strong>
+                </div>
+                <a asp-controller="Budget" asp-action="Details" asp-route-id="@Model.LastBudgetId" class="btn btn-outline-primary btn-sm mt-3 align-self-start">Ver detalle</a>
+            }
+            <hr class="mt-auto" />
+            <div class="d-flex align-items-center gap-2 small">
+                <span class="text-muted"><partial name="_Icon" model='"file"' /></span>
+                @if (Model.DocumentsTotal == 0)
                 {
-                    <p class="text-muted mb-2">Todavía no guardaste ningún presupuesto.</p>
-                    <a asp-controller="Budget" asp-action="Index" class="btn btn-sm btn-primary">Calcular mi presupuesto</a>
+                    <span>Aún no registraste documentos. <a asp-controller="Documents" asp-action="Index">Empezar</a></span>
                 }
                 else
                 {
-                    @* Pagos y fondos se muestran por separado: nunca se suman *@
-                    <p class="mb-1">💳 Lo que pagarás: <strong>€ @Model.LastBudgetPaymentsEur!.Value.ToString("N2")</strong></p>
-                    <p class="mb-1">🏦 Fondos a demostrar: <strong>€ @Model.LastBudgetFundsEur!.Value.ToString("N2")</strong></p>
-                    <p class="small text-muted mb-0">Guardado el @Model.LastBudgetDate.Value.ToString("dd/MM/yyyy")</p>
+                    <span><strong>@Model.DocumentsPending</strong> documento(s) por terminar de @Model.DocumentsTotal. <a asp-controller="Documents" asp-action="Index">Ver</a></span>
                 }
             </div>
         </div>
     </div>
-</div>
 
-<h2 class="h5 mb-3">Accesos rápidos</h2>
-<div class="d-flex flex-wrap gap-2">
-    <a asp-controller="Budget" asp-action="Index" class="btn btn-outline-primary">💶 Calcular presupuesto</a>
-    <a asp-controller="Checklist" asp-action="Index" class="btn btn-outline-primary">✅ Mi checklist</a>
-    <a asp-controller="Documents" asp-action="Index" class="btn btn-outline-primary">📄 Mis documentos</a>
-    <a asp-controller="AdvisorRequests" asp-action="Create" class="btn btn-outline-primary">🤝 Contactar asesor</a>
+    @* ---------- ¿Necesitas ayuda? ---------- *@
+    <div class="col-12 col-xxl-4">
+        <div class="re-card help-card h-100">
+            <div class="card-title-row">
+                <span class="text-re-green"><partial name="_Icon" model='"headset"' /></span>
+                <h2>¿Necesitas ayuda?</h2>
+            </div>
+            <p class="mb-2" style="max-width: 70%">Nuestro equipo está listo para acompañarte en todo el proceso.</p>
+            <p class="small mb-4" style="max-width: 70%">
+                @if (Model.AdvisorRequestsTotal == 0)
+                {
+                    <span class="text-muted">Aún no enviaste consultas.</span>
+                }
+                else if (Model.AdvisorRequestsWaiting > 0)
+                {
+                    <span>🕒 Tienes <strong>@Model.AdvisorRequestsWaiting</strong> consulta(s) esperando respuesta.</span>
+                }
+                else
+                {
+                    <span>✅ Todas tus consultas (@Model.AdvisorRequestsTotal) fueron atendidas.</span>
+                }
+            </p>
+            <a asp-controller="AdvisorRequests" asp-action="Create" class="btn btn-primary btn-pill">
+                <partial name="_Icon" model='"message"' /> Contactar un asesor
+            </a>
+            <div class="help-art" aria-hidden="true">
+                <svg viewBox="0 0 140 140">
+                    <circle cx="80" cy="80" r="60" fill="#12804a" opacity=".12" />
+                    <circle cx="80" cy="66" r="22" fill="#12804a" opacity=".85" />
+                    <path d="M40 140 c0 -28 18 -44 40 -44 s40 16 40 44z" fill="#12804a" opacity=".85" />
+                    <path d="M54 66 a26 26 0 0 1 52 0" fill="none" stroke="#14233d" stroke-width="5" stroke-linecap="round" />
+                    <rect x="48" y="62" width="10" height="16" rx="4" fill="#14233d" />
+                    <rect x="102" y="62" width="10" height="16" rx="4" fill="#14233d" />
+                    <path d="M107 78 q0 14 -18 16" fill="none" stroke="#14233d" stroke-width="3" />
+                    <text x="80" y="128" font-size="20" text-anchor="middle" fill="#fff">☘</text>
+                </svg>
+            </div>
+        </div>
+    </div>
 </div>

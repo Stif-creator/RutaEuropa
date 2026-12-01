@@ -1,0 +1,49 @@
+@model List<RutaEuropa.Models.ViewModels.UserListItemViewModel>
+@{
+    ViewData["Title"] = "Usuarios";
+    int currentUserId = (int)ViewBag.CurrentUserId;
+}
+
+<h1 class="page-title mb-3">Usuarios</h1>
+<p class="text-muted small">Las cuentas no se borran: se <strong>desactivan</strong>. Un usuario desactivado no puede iniciar sesión, pero sus datos se conservan.</p>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Registrado</th>
+                <th>Estado</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                <tr class="@(u.IsActive ? "" : "table-secondary")">
+                    <td>@u.FullName</td>
+                    <td>@u.Email</td>
+                    <td><span class="badge @(u.RolName == "Admin" ? "text-bg-dark" : "text-bg-light border")">@(u.RolName == "Admin" ? "Admin" : "Estudiante")</span></td>
+                    <td class="text-nowrap">@u.CreatedAt.ToString("dd/MM/yyyy")</td>
+                    <td class="text-nowrap">@(u.IsActive ? "✅ Activo" : "⛔ Inactivo")</td>
+                    <td class="text-end">
+                        @if (u.UserId == currentUserId)
+                        {
+                            <span class="small text-muted">(tú)</span>
+                        }
+                        else
+                        {
+                            <form asp-action="ToggleUserActive" asp-route-id="@u.UserId" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                    @(u.IsActive ? "Desactivar" : "Reactivar")
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

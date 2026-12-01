@@ -1,0 +1,64 @@
+@model RutaEuropa.Models.StudentProfile
+@{
+    ViewData["Title"] = "Mi perfil";
+    int percent = (int)ViewBag.Percent;
+    string Show(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+    string ShowDate(DateTime? value) => value.HasValue ? value.Value.ToString("dd/MM/yyyy") : "—";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="page-title">Mi perfil</h1>
+    <a asp-action="Edit" class="btn btn-primary">Editar perfil</a>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between">
+            <span class="fw-semibold">Perfil completo</span>
+            <span>@percent%</span>
+        </div>
+        <div class="progress my-2" role="progressbar" aria-label="Perfil completo" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar bg-success" style="width: @percent%"></div>
+        </div>
+        @if (percent < 100)
+        {
+            <p class="small text-muted mb-0">Completa tus datos para que la calculadora y el checklist se adapten a ti.</p>
+        }
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Teléfono</dt>
+            <dd class="col-sm-8">@Show(Model.Phone)</dd>
+
+            <dt class="col-sm-4">Fecha de nacimiento</dt>
+            <dd class="col-sm-8">@ShowDate(Model.BirthDate)</dd>
+
+            <dt class="col-sm-4">Ciudad de residencia</dt>
+            <dd class="col-sm-8">@Show(Model.CityOfResidence)</dd>
+
+            <dt class="col-sm-4">Ocupación</dt>
+            <dd class="col-sm-8">@Show(Model.Occupation)</dd>
+
+            <dt class="col-sm-4">Fecha deseada de inicio</dt>
+            <dd class="col-sm-8">@ShowDate(Model.DesiredStartDate)</dd>
+
+            <dt class="col-sm-4">Semanas de curso</dt>
+            <dd class="col-sm-8">@(Model.CourseWeeks?.ToString() ?? "—")</dd>
+
+            <dt class="col-sm-4">Curso preferido</dt>
+            <dd class="col-sm-8">@(Model.PreferredCourse != null ? Model.PreferredCourse.Name + " · " + Model.PreferredCourse.SchoolName : "—")</dd>
+
+            <dt class="col-sm-4">Rechazo de visa previo</dt>
+            <dd class="col-sm-8">@(Model.HasPreviousVisaRefusal ? "Sí" : "No")</dd>
+
+            <dt class="col-sm-4">Planea trabajar en Irlanda</dt>
+            <dd class="col-sm-8">@(Model.PlansToWork ? "Sí" : "No")</dd>
+
+            <dt class="col-sm-4">Notas</dt>
+            <dd class="col-sm-8">@Show(Model.Notes)</dd>
+        </dl>
+    </div>
+</div>
