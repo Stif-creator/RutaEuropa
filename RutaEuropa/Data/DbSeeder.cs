@@ -15,6 +15,9 @@ namespace RutaEuropa.Data
     {
         public const string RoleAdmin = "Admin";
         public const string RoleStudent = "Student";
+        // Bloque 4: el asesor es un rol propio. Atiende el chat, revisa documentos y solicitudes.
+        // El Admin ya no hace ese trabajo: mantiene el catálogo, los usuarios y mira la auditoría.
+        public const string RoleAdvisor = "Advisor";
 
         private const string Example = "EJEMPLO – SIN VERIFICAR: ";
 
@@ -23,6 +26,8 @@ namespace RutaEuropa.Data
         private const string AdminPassword = "Admin123!";
         private const string StudentEmail = "estudiante@rutaeuropa.test";
         private const string StudentPassword = "Estudiante123!";
+        private const string AdvisorEmail = "asesor@rutaeuropa.test";
+        private const string AdvisorPassword = "Asesor123!";
         // Segunda estudiante demo con OTRO perfil (rechazo de visa previo y planea trabajar con pocas semanas),
         // para mostrar en la presentación que el checklist y los avisos cambian según el perfil.
         // (Antes era menor de edad; desde la corrección "solo mayores de 18" es adulta.)
@@ -50,7 +55,7 @@ namespace RutaEuropa.Data
             if (await context.AdvisorMessages.AnyAsync()) return;
 
             var student = await context.Users.FirstOrDefaultAsync(u => u.Email == StudentEmail);
-            var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == AdminEmail);
+            var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == AdvisorEmail); // la asesora responde
             if (student == null || admin == null) return;
 
             DateTime start = DateTime.Now.AddHours(-2);
@@ -120,6 +125,16 @@ namespace RutaEuropa.Data
                 });
             }
 
+            // 5) Bloque 4: los mensajes de asesor que respondió el Admin (antes de existir el rol) pasan a la asesora demo.
+            var advisorUser = await context.Users.FirstOrDefaultAsync(u => u.Email == AdvisorEmail);
+            var adminUser = await context.Users.FirstOrDefaultAsync(u => u.Email == AdminEmail);
+            if (advisorUser != null && adminUser != null)
+            {
+                await context.AdvisorMessages
+                    .Where(m => m.IsFromAdvisor && m.SenderUserId == adminUser.UserId)
+                    .ExecuteUpdateAsync(x => x.SetProperty(m => m.SenderUserId, advisorUser.UserId));
+            }
+
             await context.SaveChangesAsync();
         }
 
@@ -176,7 +191,7 @@ namespace RutaEuropa.Data
 
         private static async Task SeedRolesAsync(AppDbContext context)
         {
-            foreach (var roleName in new[] { RoleAdmin, RoleStudent })
+            foreach (var roleName in new[] { RoleAdmin, RoleStudent, RoleAdvisor })
             {
                 if (!await context.Rols.AnyAsync(r => r.RolName == roleName))
                 {
@@ -203,6 +218,19 @@ namespace RutaEuropa.Data
                 // HashPassword genera un hash con "sal" aleatoria: el mismo texto produce hashes distintos.
                 admin.PasswordHash = hasher.HashPassword(admin, AdminPassword);
                 context.Users.Add(admin);
+            }
+
+            if (!await context.Users.AnyAsync(u => u.Email == AdvisorEmail))
+            {
+                int advisorRolId = (await context.Rols.FirstAsync(r => r.RolName == RoleAdvisor)).RolId;
+                var advisor = new User
+                {
+                    FullName = "Asesora Demo",
+                    Email = AdvisorEmail,
+                    RolId = advisorRolId
+                };
+                advisor.PasswordHash = hasher.HashPassword(advisor, AdvisorPassword);
+                context.Users.Add(advisor);
             }
 
             if (!await context.Users.AnyAsync(u => u.Email == StudentEmail))

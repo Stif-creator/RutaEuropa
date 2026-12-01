@@ -8,7 +8,7 @@
 | **Carrera** | Ingeniería de Sistemas (2º año) |
 | **Tecnología** | ASP.NET Core MVC (net10.0) + Razor + Entity Framework Core + SQL Server LocalDB |
 | **Entrega final** | 8 de diciembre de 2026 |
-| **Estado** | Sprint 6 terminado + mejoras del equipo (bloques 1, 2 y 3 de 4) |
+| **Estado** | Sprint 6 terminado + mejoras del equipo (bloques 1 a 4 terminados) |
 
 > ⚠ **Aviso legal:** Ruta Europa es una plataforma **informativa**. No garantiza la obtención de visas ni resultados migratorios. Toda la información debe verificarse en fuentes oficiales.
 
@@ -31,6 +31,7 @@
    - [Mejoras del equipo — Bloque 1](#mejoras-del-equipo--bloque-1-correcciones-del-perfil-y-confirmación-al-salir)
    - [Mejoras del equipo — Bloque 2](#mejoras-del-equipo--bloque-2-plan-de-viaje-y-documentos-en-uno-con-revisión-del-asesor)
    - [Mejoras del equipo — Bloque 3](#mejoras-del-equipo--bloque-3-chat-con-el-asesor-y-notificaciones)
+   - [Mejoras del equipo — Bloque 4](#mejoras-del-equipo--bloque-4-rol-asesor-panel-general-del-admin-y-auditoría)
 6. [Anexos](#anexos)
 
 ---
@@ -186,6 +187,7 @@ Un **enum** es una lista cerrada de valores con nombre. En la BD se guarda el n�
 | `AdvisorRequest` | AdvisorRequestId, UserId?, FullName, Email, Phone?, Message, Status, CreatedAt | N–1 User (opcional) | SetNull desde User |
 | `AdvisorMessage` *(bloque 3)* | AdvisorMessageId, StudentUserId, SenderUserId, IsFromAdvisor, Body, SentAt, ReadAt? | N–1 User (estudiante) · N–1 User (remitente) | Cascade desde estudiante · NoAction desde remitente |
 | `Notification` *(bloque 3)* | NotificationId, UserId, Message, Url?, Kind, CreatedAt, IsRead | N–1 User | Cascade desde User |
+| `AuditLog` *(bloque 4)* | AuditLogId, CreatedAt, UserId?, UserName, Role, Category, Action | Sin FK (copia del nombre y del rol) | — |
 | `AppSetting` | **Key (PK, texto)**, Value, UpdatedAt — claves usadas: `EurToBobRate`, `MinWeeksForWorkPermission` | — | — |
 
 Todas las columnas de dinero son `decimal(18,2)` (18 dígitos en total, 2 decimales: exacto, sin errores de redondeo como `float`).
@@ -1240,7 +1242,7 @@ Aplicar las correcciones 1 a 4 del perfil y la propuesta "confirmación para el 
 | 1 | Correcciones 1–4 (prefijo con bandera, mayor de 18, fecha de inicio clara, semanas mínimas para trabajar) + confirmación al salir | ✅ este bloque |
 | 2 | Corrección 5: unir checklist y documentos, con subida de archivos y revisión del Admin | ✅ terminado |
 | 3 | Chat con el asesor (actualización cada 5 s) + notificaciones dentro de la app | ✅ terminado |
-| 4 | Auditoría de las acciones del Admin (el Admin hace también de asesor) | Pendiente |
+| 4 | **Cambiado por el equipo:** rol Asesor propio + panel general del Admin + auditoría | ✅ terminado |
 | — | Verificación biométrica | **Trabajo futuro**: necesita WebAuthn/passkeys (paquete fuera de la lista y mucho JavaScript). Alternativa barata propuesta: volver a pedir la contraseña en acciones críticas. |
 
 #### Qué se hizo
@@ -1526,6 +1528,108 @@ Al terminar se borraron los mensajes, avisos y documentos de prueba (quedan la c
 
 ---
 
+### Mejoras del equipo — Bloque 4: rol Asesor, panel general del Admin y auditoría
+**Fecha:** 1-dic · **Origen:** corrección del equipo: *"el asesor debería ser un rol nuevo; el admin debería encargarse de otras cosas; los mensajes deberían ir al asesor; el admin debería tener un dashboard para ver todo lo que pasa y un apartado de auditorías"*. Reemplaza la decisión anterior ("el Admin hace de asesor").
+
+#### Objetivo
+Separar responsabilidades en **tres roles** (cada uno ve solo lo suyo) y darle al Admin herramientas de **supervisión**: un panel general con números de todo el sistema y una **auditoría** de quién hizo qué y cuándo.
+
+#### Quién hace qué
+| Rol | Puede | No puede |
+|---|---|---|
+| **Student** | Perfil, presupuesto, plan de viaje y documentos, chat con su asesor, solicitudes de contacto, avisos | Nada del asesor ni del Admin |
+| **Advisor** (nuevo) | Su panel (`/Advisor`), **chat con estudiantes**, **revisar documentos** (aprobar/rechazar), **solicitudes de contacto** | Catálogo, precios, configuración, usuarios, auditoría, pantallas del estudiante |
+| **Admin** | **Panel general** (`/Admin`), **Auditoría** (`/Admin/Audit` + CSV), usuarios y **crear asesores**, catálogo (cursos, servicios, costos, requisitos, fuentes), configuración | Chat, revisar documentos, solicitudes (eso es del asesor). Ve solo **números** del trabajo de los asesores, no el contenido |
+
+#### Qué se hizo
+- **Rol `Advisor`** sembrado por el seeder, con la cuenta demo **Asesora Demo** (`asesor@rutaeuropa.test` / `Asesor123!`, SOLO DESARROLLO). Después de iniciar sesión, cada rol va a su inicio: Admin → `/Admin`, Asesor → `/Advisor`, Estudiante → `/Dashboard`.
+- **Permisos:** `ChatController` (bandeja, conversación, responder), `ReviewsController` y la lista de `AdvisorRequests` pasan de `Roles = "Admin"` a `Roles = "Advisor"`. Las pantallas del estudiante (Profile, Budget, Checklist, Documents, formulario de contacto) ahora exigen `Roles = "Student"`.
+- **Los mensajes van al asesor:** cuando un estudiante escribe en el chat, sube un documento o envía una solicitud, **todos los asesores activos** reciben un aviso en su campanita (`Notifier.AddForAdvisors`, sin repetir avisos no leídos).
+- **Panel del asesor:** contadores (documentos por revisar, mensajes sin leer, solicitudes nuevas, estudiantes activos), los 5 documentos que más esperan y los estudiantes que esperan respuesta.
+- **Panel general del Admin:** personas (estudiantes activos, asesores, nuevos en 7 días, inicios de sesión y fallidos), atención a estudiantes (documentos en revisión, aprobados y rechazados, mensajes sin leer, conversaciones, solicitudes), catálogo, **actividad reciente** (últimos 10 registros de auditoría) y alerta si hay 5 o más inicios de sesión fallidos en 7 días.
+- **Auditoría:** tabla `AuditLogs` y servicio `Services/Auditor.cs`. Se registran: inicios de sesión (correctos, fallidos o de cuentas desactivadas), cierres de sesión, registros, perfil guardado, presupuesto guardado, documentos subidos o reemplazados, aprobaciones y rechazos, mensajes del chat (**sin el texto**), solicitudes enviadas y atendidas, cada alta, edición, desactivación o borrado del catálogo, cambios de configuración, activar o desactivar usuarios, creación de asesores y exportación de la auditoría. **Nunca se guardan contraseñas.**
+- **Pantalla de auditoría:** filtros por área, rol, periodo (1, 7, 30 días o todo) y búsqueda de texto. Resumen por área (LINQ `GroupBy`), paginación de 50 en 50 y **Exportar CSV** (con BOM para que Excel muestre bien las tildes).
+- **Crear asesores:** en "Usuarios y asesores" hay un botón **Crear asesor** (nombre, correo, contraseña inicial con hash). El rol lo asigna el servidor.
+- **Datos existentes:** el mensaje de ejemplo que había respondido el Admin pasa a la Asesora Demo (ajuste idempotente del seeder).
+
+#### Modelo de datos
+| Entidad (tabla) | Campos | Relaciones |
+|---|---|---|
+| `AuditLog` (AuditLogs) | AuditLogId, CreatedAt, UserId?, UserName, Role, Category, Action (≤500) | **Sin FK** a propósito: el registro conserva una copia del nombre y del rol y no cambia aunque el usuario cambie o se desactive |
+
+Índice por `CreatedAt` (para listar lo más reciente). Migración: `AddAuditLogs`. El rol `Advisor` es un dato (fila en `Rols`) que crea el seeder; no necesita migración.
+
+#### Archivos creados/modificados
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Models/AuditLog.cs`, `Services/Auditor.cs` | Creados | Registro de auditoría y servicio para escribirlo |
+| `Controllers/AdvisorController.cs`, `Views/Advisor/Index.cshtml` | Creados | Panel del asesor |
+| `Models/ViewModels/RoleDashboardViewModels.cs` | Creado | VMs del panel del asesor, crear asesor y página de auditoría |
+| `Controllers/AdminController.cs` | Modificado | Panel general, `Audit`, `AuditCsv`, `CreateAdvisor` |
+| `Views/Admin/Index.cshtml` | Reescrito | Panel general con actividad reciente |
+| `Views/Admin/Audit.cshtml`, `Views/Admin/CreateAdvisor.cshtml` | Creados | Auditoría y alta de asesores |
+| `Views/Admin/Users.cshtml` | Reescrito | Insignia de rol (Admin, Asesor, Estudiante) y botón "Crear asesor" |
+| `Data/DbSeeder.cs` | Modificado | Rol `Advisor`, Asesora Demo, chat de ejemplo respondido por la asesora |
+| `Data/AppDbContext.cs` | Modificado | `DbSet<AuditLog>` + índice |
+| `Controllers/ChatController.cs`, `ReviewsController.cs`, `AdvisorRequestsController.cs` | Modificados | Rol Advisor, auditoría y avisos a los asesores |
+| `Controllers/ProfileController.cs`, `BudgetController.cs`, `ChecklistController.cs`, `DocumentsController.cs` | Modificados | Solo rol Student + auditoría |
+| `Controllers/AccessController.cs`, `DashboardController.cs` | Modificados | Inicio según el rol + auditoría de acceso |
+| `Controllers/Courses|OfficialSources|AgencyServices|CostItems|RequirementsController.cs` | Modificados | Auditoría de cada cambio del catálogo |
+| `Services/Notifier.cs` | Modificado | `AddForAdvisors` |
+| `Views/Shared/_Layout.cshtml`, `Views/Access/Denied.cshtml` | Modificados | Tres menús, etiqueta del rol e inicio según el rol |
+| `Migrations/20261201…_AddAuditLogs.cs` | Generado | Tabla `AuditLogs` |
+
+#### Comandos ejecutados
+```powershell
+dotnet build -o <scratchpad>\build                  # 0 errores, 0 advertencias
+dotnet ef migrations add AddAuditLogs --configuration Release
+dotnet ef database update ; dotnet run --launch-profile http   # en la terminal del usuario (VS cerrado), puerto 5073
+bash test_block4.sh                                   # pruebas HTTP de los tres roles + navegador
+```
+
+#### Decisiones y por qué
+- **Tres roles con `[Authorize(Roles = ...)]` por controlador:** es el mismo mecanismo de clase, solo que con un rol más. La regla es simple: **cada rol ve solo lo suyo**.
+- **El Admin no lee chats ni documentos:** supervisa con números y con la auditoría. Es más respetuoso con los datos personales del estudiante.
+- **Los mensajes van a todos los asesores** (no a uno asignado): para una agencia pequeña es lo más simple. Asignar un estudiante a un asesor concreto queda como trabajo futuro.
+- **La auditoría sin FK y con copia del nombre:** un registro de auditoría no debe cambiar ni desaparecer.
+- **No se guarda el texto del chat ni las contraseñas** en la auditoría: solo *qué* pasó, nunca datos sensibles.
+- **Registro explícito (`Auditor.Add`) en cada acción**, en vez de algo automático y "mágico": así se ve en el código exactamente qué se registra y se puede explicar línea por línea.
+
+#### Cómo comprobar que funciona
+1. Entrar como `asesor@rutaeuropa.test` / `Asesor123!` → **Panel del asesor**. El menú tiene solo: Mi panel, Chat con estudiantes, Revisar documentos y Solicitudes de contacto.
+2. Escribir a mano `/Courses` o `/Admin` → **Acceso denegado**.
+3. En otra ventana, como estudiante, escribir en el chat → la asesora ve el aviso en la campanita y al estudiante en "Estudiantes esperando respuesta".
+4. Entrar como `admin@rutaeuropa.test` → **Panel general** con personas, atención a estudiantes, catálogo y actividad reciente. Abrir `/Chat/Inbox` → **Acceso denegado**.
+5. **Auditoría** → filtrar por área "Chat" o rol "Asesor", buscar "fallido", **Exportar CSV**.
+6. **Usuarios y asesores** → **Crear asesor** → entrar con esa cuenta → va a `/Advisor`.
+
+**Resultado real obtenido (pruebas HTTP en el puerto 5073 + navegador):**
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Inicio de sesión fallido | Queda en la auditoría y en la actividad reciente ✔ |
+| 2 | Asesora: va a `/Advisor`; su menú solo tiene sus 4 opciones; no ve opciones del Admin | ✔ |
+| 3 | Asesora → `/Chat/Inbox`, `/Reviews`, `/AdvisorRequests`, conversación: **200**. → `/Admin`, `/Admin/Audit`, `/Courses`, `/Admin/Users`, `/Checklist`, `/Profile`, `/Budget`, `/Chat` (del estudiante): **Denied** | ✔ |
+| 4 | Admin: panel general (personas, asesores, catálogo, actividad); → `/Chat/Inbox`, `/Reviews`, `/AdvisorRequests`, `/Advisor`, `/Checklist`: **Denied** | ✔ |
+| 5 | Estudiante → `/Advisor`, `/Admin/Audit`, `/Chat/Inbox`, `/Reviews`: **Denied** | ✔ |
+| 6 | Mensaje del estudiante → aviso en la campanita de la asesora y aparece en "esperando respuesta"; la respuesta llega como "Asesor · Asesora Demo" | ✔ |
+| 7 | Admin crea un asesor → aparece con la insignia "Asesor" y puede iniciar sesión (va a `/Advisor`); correo repetido rechazado | ✔ |
+| 8 | Crear un curso → "Curso … creado." queda en la auditoría (área Catálogo) | ✔ |
+| 9 | Auditoría: inicios de sesión, fallidos, chat, respuesta, creación de asesor; **no** contiene el texto del chat ni contraseñas; filtro Chat + Asesor; CSV (200, `text/csv`, cabecera `Fecha;Usuario;Rol;Área;Acción`) | ✔ |
+
+Al terminar se borraron los datos de prueba: el curso y el asesor de prueba, los mensajes y avisos de prueba y los registros de auditoría de la prueba. La auditoría empieza vacía y se va llenando con el uso real.
+
+#### Errores encontrados y cómo se resolvieron
+- **Registros del catálogo que no se guardaban:** en Create/Edit el mensaje de éxito se arma *después* de `SaveChangesAsync`, así que un `Auditor.Add` ahí no se guardaba nunca. *Solución:* en los controladores del catálogo se usa `Auditor.LogAsync`, que guarda en el momento.
+- **Script del seeder:** una de las sustituciones buscaba un texto en un orden distinto al del archivo. El script no escribe nada si algo falla, así que el archivo quedó intacto; se corrigió el ancla y se volvió a aplicar.
+- **Pruebas automáticas:** el menú tiene atributos de CSS en sus etiquetas y los formularios del catálogo usan el prefijo `Course.`; se ajustaron las comprobaciones (no eran errores de la app).
+
+#### Pendientes / deuda técnica
+- Asignar cada estudiante a un asesor concreto (hoy todos los asesores ven todas las conversaciones).
+- Auditoría: no se registra cada *lectura* (solo acciones que cambian algo, más los accesos).
+- Verificación biométrica: trabajo futuro.
+
+---
+
 ## Anexos
 
 ### A. Usuarios de prueba (SOLO DESARROLLO)
@@ -1535,6 +1639,7 @@ Al terminar se borraron los mensajes, avisos y documentos de prueba (quedan la c
 |---|---|---|
 | Admin | `admin@rutaeuropa.test` | `Admin123!` |
 | Student | `estudiante@rutaeuropa.test` | `Estudiante123!` |
+| Advisor (asesora) | `asesor@rutaeuropa.test` | `Asesor123!` |
 | Student | `estudiante2@rutaeuropa.test` | `Estudiante123!` |
 
 - **Estudiante Demo**: perfil parcial (Cochabamba, estudiante universitario, 25 semanas), ideal para mostrar cómo se completa el perfil. Tiene una consulta de ejemplo al asesor.

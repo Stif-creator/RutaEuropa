@@ -14,8 +14,21 @@ namespace RutaEuropa.Models.ViewModels
         public int RequirementsActive { get; set; }
         public int RequirementsTotal { get; set; }
         public int OfficialSources { get; set; }
-        public int Students { get; set; }
         public int NewAdvisorRequests { get; set; }
+
+        // ---------- Visión general (bloque 4) ----------
+        public int StudentsActive { get; set; }
+        public int Advisors { get; set; }
+        public int NewStudents7d { get; set; }
+        public int Logins7d { get; set; }
+        public int FailedLogins7d { get; set; }
+        public int DocumentsApproved { get; set; }
+        public int DocumentsRejected { get; set; }
+        public int Conversations { get; set; }
+        public int Messages7d { get; set; }
+        public int RequestsAttended { get; set; }
+        public int BudgetsSaved { get; set; }
+        public List<AuditLog> RecentActivity { get; set; } = new();
 
         // Documentos subidos por estudiantes que esperan la revisión del asesor.
         public int DocumentsToReview { get; set; }

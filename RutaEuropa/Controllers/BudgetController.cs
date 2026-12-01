@@ -15,7 +15,7 @@ namespace RutaEuropa.Controllers
 {
     // Calculadora de presupuesto y "Mis presupuestos".
     // Regla de oro: PAGOS y FONDOS A DEMOSTRAR se calculan y se muestran por separado.
-    [Authorize]
+    [Authorize(Roles = "Student")] // pantallas del estudiante: el asesor y el Admin tienen las suyas
     public class BudgetController : Controller
     {
         private readonly AppDbContext _context;
@@ -90,6 +90,8 @@ namespace RutaEuropa.Controllers
             };
 
             _context.BudgetEstimates.Add(estimate);
+            Auditor.Add(_context, User, Auditor.Budgets,
+                $"Guardó un presupuesto de {estimate.Weeks} semanas (pagos € {estimate.TotalPaymentsEur:N2} · fondos € {estimate.TotalFundsEur:N2})");
             await _context.SaveChangesAsync();
 
             TempData["Success"] = "Presupuesto guardado.";

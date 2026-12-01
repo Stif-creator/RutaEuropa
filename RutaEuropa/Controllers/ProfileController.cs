@@ -12,7 +12,7 @@ namespace RutaEuropa.Controllers
 {
     // Perfil del usuario logueado. No hay ningún "id" en las rutas:
     // siempre se trabaja con el perfil del UserId que viene en la cookie.
-    [Authorize]
+    [Authorize(Roles = "Student")] // pantallas del estudiante: el asesor y el Admin tienen las suyas
     public class ProfileController : Controller
     {
         private readonly AppDbContext _context;
@@ -124,6 +124,8 @@ namespace RutaEuropa.Controllers
             profile.HasPreviousVisaRefusal = model.HasPreviousVisaRefusal;
             profile.PlansToWork = model.PlansToWork;
             profile.Notes = model.Notes?.Trim();
+
+            Auditor.Add(_context, User, Auditor.Profile, "Actualizó su perfil");
 
             // Aviso en la campanita (una sola vez mientras no lo lea) si quiere trabajar con pocas semanas.
             if (WorkPermissionRule.IsBelowMinimum(profile.PlansToWork, profile.CourseWeeks, minWeeks))

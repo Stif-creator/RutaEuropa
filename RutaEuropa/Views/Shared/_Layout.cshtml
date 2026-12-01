@@ -12,21 +12,32 @@
     string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
+    // Tres roles, tres menús. El asesor atiende a los estudiantes; el Admin administra y supervisa.
+    bool isAdvisor = User.IsInRole("Advisor");
+    string roleLabel = isAdmin ? "Administrador" : isAdvisor ? "Asesor" : "Estudiante";
+    string homeController = isAdmin ? "Admin" : isAdvisor ? "Advisor" : "Dashboard";
+
     // Menú lateral según el rol: (texto, ícono, controlador, acción, acciones que también lo marcan activo).
     var menu = isAdmin
         ? new List<(string Text, string Icon, string Controller, string Action, string[]? Also)>
         {
-            ("Panel", "grid", "Admin", "Index", null),
-            ("Chat con estudiantes", "message", "Chat", "Inbox", new[] { "Conversation" }),
-            ("Solicitudes", "headset", "AdvisorRequests", "Index", null),
-            ("Revisar documentos", "shield", "Reviews", "Index", null),
+            ("Panel general", "grid", "Admin", "Index", null),
+            ("Auditoría", "shield", "Admin", "Audit", null),
+            ("Usuarios y asesores", "users", "Admin", "Users", new[] { "CreateAdvisor" }),
             ("Cursos", "graduation", "Courses", "Index", new[] { "*" }),
             ("Servicios", "briefcase", "AgencyServices", "Index", new[] { "*" }),
             ("Costos", "euro", "CostItems", "Index", new[] { "*" }),
             ("Requisitos", "list", "Requirements", "Index", new[] { "*" }),
             ("Fuentes oficiales", "landmark", "OfficialSources", "Index", new[] { "*" }),
-            ("Configuración", "exchange", "Admin", "Settings", null),
-            ("Usuarios", "users", "Admin", "Users", null)
+            ("Configuración", "exchange", "Admin", "Settings", null)
+        }
+        : isAdvisor
+        ? new List<(string Text, string Icon, string Controller, string Action, string[]? Also)>
+        {
+            ("Mi panel", "grid", "Advisor", "Index", null),
+            ("Chat con estudiantes", "message", "Chat", "Inbox", new[] { "Conversation" }),
+            ("Revisar documentos", "checklist", "Reviews", "Index", null),
+            ("Solicitudes de contacto", "headset", "AdvisorRequests", "Index", null)
         }
         : new List<(string Text, string Icon, string Controller, string Action, string[]? Also)>
         {
@@ -66,7 +77,7 @@
                     <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Cerrar menú"></button>
                 </div>
                 <div class="sidebar-inner">
-                    <a class="brand" asp-controller="@(isAdmin ? "Admin" : "Dashboard")" asp-action="Index">
+                    <a class="brand" asp-controller="@homeController" asp-action="Index">
                         <partial name="_BrandLogo" />
                     </a>
 
@@ -111,8 +122,8 @@
                         <span class="d-none d-sm-inline">@fullName</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <li><span class="dropdown-item-text small text-muted">@(isAdmin ? "Administrador" : "Estudiante")</span></li>
-                        @if (!isAdmin)
+                        <li><span class="dropdown-item-text small text-muted">@roleLabel</span></li>
+                        @if (!isAdmin && !isAdvisor)
                         {
                             <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index">Mi perfil</a></li>
                         }

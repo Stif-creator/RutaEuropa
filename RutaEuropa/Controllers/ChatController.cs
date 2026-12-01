@@ -10,9 +10,9 @@ using RutaEuropa.Services;
 
 namespace RutaEuropa.Controllers
 {
-    // Chat entre el estudiante y el asesor (Admin).
+    // Chat entre el estudiante y el asesor (rol Advisor).
     //   Estudiante: /Chat                    → su única conversación.
-    //   Asesor:     /Chat/Inbox              → bandeja con todas las conversaciones.
+    //   Asesor (rol Advisor): /Chat/Inbox              → bandeja con todas las conversaciones.
     //               /Chat/Conversation/5     → conversación con el estudiante 5.
     // "En vivo" sin librerías: la página pregunta cada 5 segundos (/Chat/Poll) si hay mensajes nuevos.
     [Authorize]
@@ -28,7 +28,7 @@ namespace RutaEuropa.Controllers
         }
 
         private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        private bool IsAdvisor => User.IsInRole(DbSeeder.RoleAdmin);
+        private bool IsAdvisor => User.IsInRole(DbSeeder.RoleAdvisor);
 
         // ==================== Estudiante ====================
 
@@ -67,6 +67,9 @@ namespace RutaEuropa.Controllers
                 Body = body,
                 SentAt = DateTime.Now
             });
+            Auditor.Add(_context, User, Auditor.Chat, "Envió un mensaje al asesor");
+            Notifier.AddForAdvisors(_context, $"Nuevo mensaje de {User.Identity!.Name} en el chat.",
+                $"/Chat/Conversation/{CurrentUserId}", Notifier.KindMessage);
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
@@ -75,7 +78,7 @@ namespace RutaEuropa.Controllers
         // ==================== Asesor (Admin) ====================
 
         // GET: /Chat/Inbox  → una fila por estudiante, la más reciente arriba (LINQ group by).
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Advisor")]
         public async Task<IActionResult> Inbox()
         {
             var conversations = await _context.AdvisorMessages
@@ -129,7 +132,7 @@ namespace RutaEuropa.Controllers
         }
 
         // GET: /Chat/Conversation/5
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Advisor")]
         public async Task<IActionResult> Conversation(int id)
         {
             var student = await FindStudentAsync(id);
@@ -150,7 +153,7 @@ namespace RutaEuropa.Controllers
         // POST: /Chat/Reply  → el asesor responde; el estudiante recibe un aviso en la campanita.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Advisor")]
         public async Task<IActionResult> Reply(int studentUserId, string? newMessage)
         {
             var student = await FindStudentAsync(studentUserId);
@@ -173,6 +176,7 @@ namespace RutaEuropa.Controllers
                 SentAt = DateTime.Now
             });
             Notifier.AddOnce(_context, studentUserId, "Tu asesor te respondió en el chat.", "/Chat", Notifier.KindMessage);
+            Auditor.Add(_context, User, Auditor.Chat, $"Respondió en el chat a {student.FullName}");
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Conversation), new { id = studentUserId });

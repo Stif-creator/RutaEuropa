@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "Acceso denegado";
     bool loggedIn = User.Identity?.IsAuthenticated == true;
-    bool isAdmin = User.IsInRole("Admin");
+    string home = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Advisor") ? "Advisor" : "Dashboard";
 }
 
 <div class="row justify-content-center">
@@ -14,8 +14,8 @@
             </p>
             @if (loggedIn)
             {
-                <a asp-controller="@(isAdmin ? "Admin" : "Dashboard")" asp-action="Index" class="btn btn-primary btn-pill">
-                    @(isAdmin ? "Ir al panel" : "Ir a mi inicio")
+                <a asp-controller="@home" asp-action="Index" class="btn btn-primary btn-pill">
+                    @(home == "Dashboard" ? "Ir a mi inicio" : "Ir a mi panel")
                 </a>
             }
             else

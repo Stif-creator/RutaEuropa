@@ -1,27 +1,19 @@
 @model RutaEuropa.Models.ViewModels.AdminDashboardViewModel
 @{
-    ViewData["Title"] = "Panel Admin";
+    ViewData["Title"] = "Panel general";
+    string RoleName(string role) => role switch { "Admin" => "Admin", "Advisor" => "Asesor", "Student" => "Estudiante", _ => role };
 }
 
-<h1 class="page-title mb-1">Panel administrativo</h1>
-<p class="text-muted">Bienvenido/a, <strong>@User.Identity!.Name</strong>. Desde aquí se mantiene el catálogo que usa la calculadora y el checklist.</p>
+<h1 class="page-title mb-1">Panel general</h1>
+<p class="text-muted">Hola, <strong>@User.Identity!.Name</strong>. Aquí ves todo lo que pasa en Ruta Europa. Los estudiantes los atienden los <strong>asesores</strong>; tú administras el catálogo, los usuarios y supervisas.</p>
 
-@if (Model.UnreadChatMessages > 0)
+@if (Model.FailedLogins7d >= 5)
 {
-    <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span>💬 Tienes <strong>@Model.UnreadChatMessages</strong> mensaje(s) de estudiantes <strong>sin leer</strong> en el chat.</span>
-        <a asp-controller="Chat" asp-action="Inbox" class="btn btn-sm btn-primary">Abrir chat</a>
+    <div class="alert alert-danger">
+        🔒 Hubo <strong>@Model.FailedLogins7d</strong> inicios de sesión fallidos en los últimos 7 días.
+        <a asp-action="Audit" asp-route-category="Acceso" asp-route-q="fallido" class="alert-link">Revisar en la auditoría</a>
     </div>
 }
-
-@if (Model.DocumentsToReview > 0)
-{
-    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span>🛡 Hay <strong>@Model.DocumentsToReview</strong> documento(s) de estudiantes <strong>esperando tu revisión</strong>.</span>
-        <a asp-controller="Reviews" asp-action="Index" class="btn btn-sm btn-primary">Revisar ahora</a>
-    </div>
-}
-
 @if (Model.UnverifiedItems > 0)
 {
     <div class="alert alert-warning">
@@ -30,6 +22,59 @@
     </div>
 }
 
+@* ---------- Personas ---------- *@
+<h2 class="h6 text-uppercase text-muted mt-3">👥 Personas</h2>
+<div class="row g-3 mb-4">
+    @{
+        var people = new[]
+        {
+            (Title: "Estudiantes activos", Main: Model.StudentsActive.ToString(), Sub: $"+{Model.NewStudents7d} nuevos en 7 días"),
+            (Title: "Asesores activos", Main: Model.Advisors.ToString(), Sub: "atienden chat, documentos y solicitudes"),
+            (Title: "Inicios de sesión", Main: Model.Logins7d.ToString(), Sub: $"en 7 días · {Model.FailedLogins7d} fallidos"),
+            (Title: "Presupuestos guardados", Main: Model.BudgetsSaved.ToString(), Sub: "por los estudiantes")
+        };
+    }
+    @foreach (var c in people)
+    {
+        <div class="col-sm-6 col-xl-3">
+            <div class="card card-stat h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="h6 text-muted">@c.Title</div>
+                    <div class="display-6">@c.Main</div>
+                    <div class="small text-muted">@c.Sub</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@* ---------- Trabajo de los asesores (solo números: el Admin no abre documentos ni mensajes) ---------- *@
+<h2 class="h6 text-uppercase text-muted">🛡 Atención a estudiantes (asesores)</h2>
+<div class="row g-3 mb-4">
+    @{
+        var work = new[]
+        {
+            (Title: "Documentos en revisión", Main: Model.DocumentsToReview.ToString(), Sub: $"✅ {Model.DocumentsApproved} aprobados · ❌ {Model.DocumentsRejected} rechazados", Warn: Model.DocumentsToReview > 0),
+            (Title: "Mensajes sin leer", Main: Model.UnreadChatMessages.ToString(), Sub: $"{Model.Conversations} conversaciones · {Model.Messages7d} mensajes en 7 días", Warn: Model.UnreadChatMessages > 0),
+            (Title: "Solicitudes nuevas", Main: Model.NewAdvisorRequests.ToString(), Sub: $"{Model.RequestsAttended} atendidas", Warn: Model.NewAdvisorRequests > 0)
+        };
+    }
+    @foreach (var c in work)
+    {
+        <div class="col-md-4">
+            <div class="card card-stat h-100 shadow-sm @(c.Warn ? "border-warning" : "")">
+                <div class="card-body">
+                    <div class="h6 text-muted">@c.Title</div>
+                    <div class="display-6">@c.Main</div>
+                    <div class="small text-muted">@c.Sub</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@* ---------- Catálogo ---------- *@
+<h2 class="h6 text-uppercase text-muted">📚 Catálogo</h2>
 <div class="row g-3 mb-4">
     @{
         var cards = new[]
@@ -56,8 +101,40 @@
 </div>
 
 <div class="row g-3">
-    <div class="col-md-4">
-        <a asp-action="Settings" class="card h-100 shadow-sm text-decoration-none text-reset">
+    @* ---------- Actividad reciente (auditoría) ---------- *@
+    <div class="col-xl-8">
+        <div class="re-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h5 mb-0">🕒 Actividad reciente</h2>
+                <a asp-action="Audit" class="btn btn-sm btn-outline-primary">Ver auditoría completa</a>
+            </div>
+            @if (!Model.RecentActivity.Any())
+            {
+                <p class="text-muted mb-0">Todavía no hay actividad registrada.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <tbody>
+                            @foreach (var a in Model.RecentActivity)
+                            {
+                                <tr>
+                                    <td class="text-nowrap small text-muted">@a.CreatedAt.ToString("dd/MM HH:mm")</td>
+                                    <td class="small"><strong>@a.UserName</strong> <span class="badge text-bg-light border">@RoleName(a.Role)</span></td>
+                                    <td class="small"><span class="badge bg-secondary-subtle text-secondary-emphasis">@a.Category</span> @a.Action</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    @* ---------- Accesos ---------- *@
+    <div class="col-xl-4 d-flex flex-column gap-3">
+        <a asp-action="Settings" class="card shadow-sm text-decoration-none text-reset">
             <div class="card-body">
                 <div class="h6 text-muted">💱 Tipo de cambio</div>
                 @if (Model.EurToBobRate.HasValue)
@@ -70,21 +147,10 @@
                 }
             </div>
         </a>
-    </div>
-    <div class="col-md-4">
-        <a asp-action="Users" class="card h-100 shadow-sm text-decoration-none text-reset">
+        <a asp-action="Users" class="card shadow-sm text-decoration-none text-reset">
             <div class="card-body">
-                <div class="h6 text-muted">👥 Usuarios</div>
-                <div class="fs-4">@Model.Students estudiantes</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a asp-controller="AdvisorRequests" asp-action="Index" class="card h-100 shadow-sm text-decoration-none text-reset @(Model.NewAdvisorRequests > 0 ? "border-warning" : "")">
-            <div class="card-body">
-                <div class="h6 text-muted">🔔 Solicitudes al asesor</div>
-                <div class="fs-4">@Model.NewAdvisorRequests nueva(s)</div>
-                <div class="small text-muted">@(Model.NewAdvisorRequests > 0 ? "Hay estudiantes esperando respuesta." : "Todo al día.")</div>
+                <div class="h6 text-muted">👥 Usuarios y asesores</div>
+                <div class="small">Crear cuentas de asesor, activar o desactivar usuarios.</div>
             </div>
         </a>
     </div>

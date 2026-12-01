@@ -11,7 +11,7 @@ namespace RutaEuropa.Controllers
     // "Mi plan de viaje y documentos": checklist de requisitos según el perfil del estudiante.
     // Cada requisito se cumple SUBIENDO el documento que lo prueba (PDF, JPG o PNG).
     // Queda "En revisión" hasta que el asesor (Admin) lo aprueba o lo rechaza con un mensaje.
-    [Authorize]
+    [Authorize(Roles = "Student")] // pantallas del estudiante: el asesor y el Admin tienen las suyas
     public class ChecklistController : Controller
     {
         private readonly AppDbContext _context;
@@ -86,6 +86,9 @@ namespace RutaEuropa.Controllers
             progress.ReviewedAt = null;
             progress.ReviewerName = null;
             progress.ReviewNote = null;
+            Auditor.Add(_context, User, Auditor.Documents,
+                $"{(oldFile == null ? "Subió" : "Reemplazó")} el documento de \"{requirement.Title}\" ({progress.OriginalFileName})");
+            Notifier.AddForAdvisors(_context, "Hay documentos nuevos esperando revisión.", "/Reviews", Notifier.KindWarning);
 
             await _context.SaveChangesAsync();
             _storage.Delete(userId, oldFile);

@@ -1,0 +1,75 @@
+@model RutaEuropa.Models.ViewModels.AdvisorDashboardViewModel
+@{
+    ViewData["Title"] = "Panel del asesor";
+    var cards = new[]
+    {
+        (Title: "Documentos por revisar", Value: Model.DocumentsToReview, Icon: "🛡", Controller: "Reviews", Action: "Index", Urgent: Model.DocumentsToReview > 0),
+        (Title: "Mensajes sin leer", Value: Model.UnreadMessages, Icon: "💬", Controller: "Chat", Action: "Inbox", Urgent: Model.UnreadMessages > 0),
+        (Title: "Solicitudes nuevas", Value: Model.NewRequests, Icon: "📞", Controller: "AdvisorRequests", Action: "Index", Urgent: Model.NewRequests > 0),
+        (Title: "Estudiantes activos", Value: Model.ActiveStudents, Icon: "🎓", Controller: "Chat", Action: "Inbox", Urgent: false)
+    };
+}
+
+<h1 class="page-title mb-1">Hola, @User.Identity!.Name 👋</h1>
+<p class="text-muted">Esto es lo que tienes pendiente para acompañar a los estudiantes.</p>
+
+<div class="row g-3 mb-4">
+    @foreach (var c in cards)
+    {
+        <div class="col-sm-6 col-xl-3">
+            <a asp-controller="@c.Controller" asp-action="@c.Action" class="card card-stat h-100 shadow-sm text-decoration-none text-reset @(c.Urgent ? "border-warning" : "")">
+                <div class="card-body">
+                    <div class="h6 text-muted">@c.Icon @c.Title</div>
+                    <div class="display-6 @(c.Urgent ? "text-warning-emphasis" : "")">@c.Value</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="re-card h-100">
+            <h2 class="h5">🛡 Documentos que más esperan</h2>
+            @if (!Model.OldestPendingDocuments.Any())
+            {
+                <p class="text-muted mb-0">¡Todo al día! No hay documentos esperando revisión.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-3">
+                    @foreach (var d in Model.OldestPendingDocuments)
+                    {
+                        <li class="d-flex justify-content-between border-bottom py-2 small">
+                            <span><strong>@d.Title</strong> · @d.StudentName</span>
+                            <span class="text-muted">@d.At.ToString("dd/MM HH:mm")</span>
+                        </li>
+                    }
+                </ul>
+                <a asp-controller="Reviews" asp-action="Index" class="btn btn-sm btn-primary">Revisar documentos</a>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="re-card h-100">
+            <h2 class="h5">💬 Estudiantes esperando respuesta</h2>
+            @if (!Model.StudentsWaitingReply.Any())
+            {
+                <p class="text-muted mb-0">No hay mensajes sin leer.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-3">
+                    @foreach (var s in Model.StudentsWaitingReply)
+                    {
+                        <li class="d-flex justify-content-between border-bottom py-2 small">
+                            <a asp-controller="Chat" asp-action="Conversation" asp-route-id="@s.StudentUserId"><strong>@s.StudentName</strong></a>
+                            <span class="text-muted">@s.Title · desde @s.At.ToString("dd/MM HH:mm")</span>
+                        </li>
+                    }
+                </ul>
+                <a asp-controller="Chat" asp-action="Inbox" class="btn btn-sm btn-primary">Abrir chat</a>
+            }
+        </div>
+    </div>
+</div>

@@ -1,11 +1,22 @@
 @model List<RutaEuropa.Models.ViewModels.UserListItemViewModel>
 @{
-    ViewData["Title"] = "Usuarios";
+    ViewData["Title"] = "Usuarios y asesores";
     int currentUserId = (int)ViewBag.CurrentUserId;
+    (string Text, string Css) RoleBadge(string role) => role switch
+    {
+        "Admin" => ("Admin", "text-bg-dark"),
+        "Advisor" => ("Asesor", "text-bg-primary"),
+        _ => ("Estudiante", "text-bg-light border")
+    };
 }
 
-<h1 class="page-title mb-3">Usuarios</h1>
-<p class="text-muted small">Las cuentas no se borran: se <strong>desactivan</strong>. Un usuario desactivado no puede iniciar sesión, pero sus datos se conservan.</p>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Usuarios y asesores</h1>
+        <p class="page-subtitle">Las cuentas no se borran: se <strong>desactivan</strong>. Un usuario desactivado no puede iniciar sesión, pero sus datos se conservan.</p>
+    </div>
+    <a asp-action="CreateAdvisor" class="btn btn-primary"><partial name="_Icon" model='"plus"' /> Crear asesor</a>
+</div>
 
 <div class="table-responsive">
     <table class="table table-hover align-middle">
@@ -22,10 +33,11 @@
         <tbody>
             @foreach (var u in Model)
             {
+                var badge = RoleBadge(u.RolName);
                 <tr class="@(u.IsActive ? "" : "table-secondary")">
                     <td>@u.FullName</td>
                     <td>@u.Email</td>
-                    <td><span class="badge @(u.RolName == "Admin" ? "text-bg-dark" : "text-bg-light border")">@(u.RolName == "Admin" ? "Admin" : "Estudiante")</span></td>
+                    <td><span class="badge @badge.Css">@badge.Text</span></td>
                     <td class="text-nowrap">@u.CreatedAt.ToString("dd/MM/yyyy")</td>
                     <td class="text-nowrap">@(u.IsActive ? "✅ Activo" : "⛔ Inactivo")</td>
                     <td class="text-end">

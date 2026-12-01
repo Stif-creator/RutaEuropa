@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Services;
 using RutaEuropa.Models;
 
 namespace RutaEuropa.Controllers
@@ -50,6 +51,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Fuente \"{source.Name}\" creada.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -81,6 +83,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Fuente \"{source.Name}\" actualizada.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -112,6 +115,7 @@ namespace RutaEuropa.Controllers
             _context.OfficialSources.Remove(source);
             await _context.SaveChangesAsync();
             TempData["Success"] = $"Fuente \"{source.Name}\" eliminada.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 

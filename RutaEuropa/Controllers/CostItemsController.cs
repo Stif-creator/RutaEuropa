@@ -61,6 +61,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Costo \"{item.Name}\" creado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -96,6 +97,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Costo \"{item.Name}\" actualizado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -120,11 +122,13 @@ namespace RutaEuropa.Controllers
             {
                 _context.CostItems.Remove(item);
                 TempData["Success"] = $"Costo \"{item.Name}\" eliminado.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             }
             else
             {
                 item.IsActive = false;
                 TempData["Success"] = $"Costo \"{item.Name}\" desactivado: ya no se suma en la calculadora.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             }
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));

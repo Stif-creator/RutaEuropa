@@ -81,6 +81,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Curso \"{course.Name}\" creado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -120,6 +121,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Curso \"{course.Name}\" actualizado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -154,12 +156,14 @@ namespace RutaEuropa.Controllers
                 course.IsActive = false;
                 await _context.SaveChangesAsync();
                 TempData["Warning"] = $"El curso \"{course.Name}\" está en uso, así que se DESACTIVÓ en lugar de borrarse. Ya no aparece en la calculadora.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Warning"]!);
             }
             else
             {
                 _context.Courses.Remove(course);
                 await _context.SaveChangesAsync();
                 TempData["Success"] = $"Curso \"{course.Name}\" eliminado.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             }
 
             return RedirectToAction(nameof(Index));

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Services;
 using RutaEuropa.Models;
 using RutaEuropa.Models.ViewModels;
 
@@ -55,11 +56,15 @@ namespace RutaEuropa.Controllers
 
             if (!valid)
             {
+                // Se registra el intento fallido (sin la contraseña) para detectar intentos sospechosos.
+                await Auditor.LogAsync(_context, user?.UserId, email, user?.Rol?.RolName ?? "—", Auditor.Access,
+                    user != null && !user.IsActive ? "Intento de inicio de sesión de una cuenta desactivada" : "Inicio de sesión fallido (credenciales inválidas)");
                 ModelState.AddModelError(string.Empty, "Credenciales inválidas.");
                 return View(model);
             }
 
             await SignInAsync(user!);
+            await Auditor.LogAsync(_context, user!.UserId, user.FullName, user.Rol!.RolName, Auditor.Access, "Inició sesión");
 
             // Solo se vuelve a direcciones locales (evita redirigir a sitios externos).
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
@@ -111,6 +116,7 @@ namespace RutaEuropa.Controllers
 
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
+            await Auditor.LogAsync(_context, user.UserId, user.FullName, DbSeeder.RoleStudent, Auditor.Access, "Se registró como estudiante");
 
             TempData["Success"] = "¡Cuenta creada! Ya puedes iniciar sesión.";
             return RedirectToAction(nameof(Login));
@@ -123,6 +129,7 @@ namespace RutaEuropa.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
+            await Auditor.LogAsync(_context, User, Auditor.Access, "Cerró sesión");
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction("Index", "Home");
         }
@@ -145,7 +152,7 @@ namespace RutaEuropa.Controllers
                 new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()), // id real del usuario
                 new Claim(ClaimTypes.Name, user.FullName),
                 new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Rol!.RolName)                 // "Admin" o "Student"
+                new Claim(ClaimTypes.Role, user.Rol!.RolName)                 // "Admin", "Advisor" o "Student"
             };
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -155,13 +162,19 @@ namespace RutaEuropa.Controllers
                 new ClaimsPrincipal(identity));
         }
 
-        // Admin → panel administrativo; Student → dashboard.
+        // Cada rol a su pantalla de inicio: Admin → panel general; Advisor → panel del asesor; Student → dashboard.
         private IActionResult RedirectToHomeByRole(string? role = null)
         {
-            bool isAdmin = role != null ? role == DbSeeder.RoleAdmin : User.IsInRole(DbSeeder.RoleAdmin);
-            return isAdmin
-                ? RedirectToAction("Index", "Admin")
-                : RedirectToAction("Index", "Dashboard");
+            role ??= User.IsInRole(DbSeeder.RoleAdmin) ? DbSeeder.RoleAdmin
+                   : User.IsInRole(DbSeeder.RoleAdvisor) ? DbSeeder.RoleAdvisor
+                   : DbSeeder.RoleStudent;
+
+            return role switch
+            {
+                DbSeeder.RoleAdmin => RedirectToAction("Index", "Admin"),
+                DbSeeder.RoleAdvisor => RedirectToAction("Index", "Advisor"),
+                _ => RedirectToAction("Index", "Dashboard")
+            };
         }
     }
 }

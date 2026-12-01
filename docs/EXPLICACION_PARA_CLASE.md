@@ -19,6 +19,7 @@
 - [Mejoras del equipo — Bloque 1](#mejoras-del-equipo--bloque-1-un-perfil-más-claro-y-confirmar-antes-de-salir)
 - [Mejoras del equipo — Bloque 2](#mejoras-del-equipo--bloque-2-subir-cada-documento-y-que-el-asesor-lo-revise)
 - [Mejoras del equipo — Bloque 3](#mejoras-del-equipo--bloque-3-chatear-con-el-asesor-y-recibir-avisos)
+- [Mejoras del equipo — Bloque 4](#mejoras-del-equipo--bloque-4-tres-roles-el-panel-del-admin-y-la-auditoría)
 
 ---
 
@@ -432,6 +433,50 @@ R: Para un estudiante, el servidor ignora el número que viene en la dirección 
 
 **P3: ¿Qué pasa si el asesor responde 5 veces seguidas? ¿El estudiante recibe 5 avisos?**
 R: No. Antes de crear el aviso revisamos si ya tiene uno igual sin leer; si existe, no se repite. Así la campanita no se llena de lo mismo.
+
+
+---
+
+## Mejoras del equipo — Bloque 4: tres roles, el panel del Admin y la auditoría
+
+### 1. Qué construimos
+Ahora hay **tres roles**: el **estudiante**, el **asesor** (nuevo: atiende el chat, revisa documentos y solicitudes) y el **administrador** (maneja el catálogo y los usuarios, y supervisa). El Admin tiene un **panel general** con los números de todo el sistema y una **auditoría** que muestra quién hizo qué y cuándo.
+
+### 2. La analogía
+Es como una **agencia con recepción, asesores y gerente**:
+- El **estudiante** es el cliente.
+- El **asesor** es quien lo atiende: responde sus preguntas y revisa sus papeles.
+- El **gerente (Admin)** no atiende clientes. Pone los precios y los servicios, contrata asesores (crea sus cuentas) y mira los **reportes**.
+- La **auditoría** es como el **libro de registro** de la oficina: "10:05 – la asesora Ana aprobó el pasaporte de Juan". No se puede editar, y no anota secretos (ni contraseñas ni el contenido de las conversaciones).
+
+### 3. Cómo explicarlo en 1 minuto
+> "Separamos las responsabilidades en tres roles. Cada controlador dice con `[Authorize(Roles = ...)]` quién puede entrar: las pantallas del estudiante son solo para estudiantes, el chat y la revisión de documentos solo para asesores, y el catálogo, los usuarios y la auditoría solo para el administrador. Si alguien intenta entrar a algo que no es suyo, ve 'Acceso denegado'. Cuando un estudiante escribe o sube un documento, todos los asesores reciben un aviso. El administrador tiene un panel con los números de todo el sistema: cuántos estudiantes y asesores hay, cuántos documentos están en revisión, cuántos mensajes sin leer, y la actividad reciente. Además hay una auditoría: cada acción importante (iniciar sesión, aprobar un documento, cambiar un precio, crear un asesor) se guarda con quién la hizo, su rol y la hora. Se puede filtrar y exportar a Excel. Por privacidad, nunca guardamos contraseñas ni el texto de los mensajes."
+
+### 4. Qué mostrar en vivo
+1. Entrar como **asesora** (`asesor@rutaeuropa.test` / `Asesor123!`) → mostrar su menú (solo 4 opciones) y su **panel** con pendientes.
+2. Escribir a mano `/Courses` → **Acceso denegado** (el asesor no toca precios).
+3. Entrar como **Admin** → **Panel general** → mostrar las secciones y la "Actividad reciente".
+4. Escribir `/Chat/Inbox` → **Acceso denegado** (el Admin no lee chats).
+5. **Auditoría** → filtrar por área "Acceso" y buscar "fallido" (antes, intentar entrar con una contraseña mala para que aparezca) → **Exportar CSV** y abrirlo en Excel.
+6. **Usuarios y asesores** → **Crear asesor** → entrar con la cuenta nueva.
+
+### 5. Palabras clave
+- **Rol** = el tipo de usuario, que decide qué puede hacer (Estudiante, Asesor, Admin).
+- **Autorización por roles** = `[Authorize(Roles = "Advisor")]`: solo entra quien tiene ese rol.
+- **Principio de mínimo privilegio** = cada persona tiene acceso solo a lo que necesita para su trabajo.
+- **Auditoría** = un registro de quién hizo qué y cuándo, para poder revisar lo que pasó.
+- **Panel (dashboard)** = una pantalla de resumen con números y alertas.
+- **CSV** = un archivo de texto con columnas separadas por `;` que se abre con Excel.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Por qué el administrador no puede leer los chats ni los documentos?**
+R: Por privacidad y por el principio de mínimo privilegio: el Admin no lo necesita para su trabajo. Él supervisa con números y con la auditoría; los datos personales del estudiante solo los ven el estudiante y su asesor.
+
+**P2: ¿Por qué la auditoría no guarda el texto de los mensajes ni las contraseñas?**
+R: Porque la auditoría debe decir *qué* pasó, no copiar datos sensibles. Si guardara contraseñas o conversaciones, se convertiría en un riesgo en vez de una protección.
+
+**P3: ¿Por qué registraron cada acción a mano con `Auditor.Add` y no con algo automático?**
+R: Porque así se ve en el código exactamente qué se registra y con qué texto, y podemos explicarlo línea por línea. Una solución automática sería más corta, pero registraría cosas sin sentido para una persona y sería más difícil de entender.
 
 ---
 

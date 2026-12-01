@@ -24,6 +24,7 @@ namespace RutaEuropa.Controllers
         {
             // El Admin no tiene "dashboard de estudiante": va a su panel.
             if (User.IsInRole("Admin")) return RedirectToAction("Index", "Admin");
+            if (User.IsInRole("Advisor")) return RedirectToAction("Index", "Advisor");
 
             // El id SIEMPRE se toma del claim de la cookie, nunca de la URL ni del formulario.
             int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

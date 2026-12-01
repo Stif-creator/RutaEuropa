@@ -71,6 +71,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Requisito \"{requirement.Title}\" creado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -106,6 +107,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Requisito \"{requirement.Title}\" actualizado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -133,11 +135,13 @@ namespace RutaEuropa.Controllers
             {
                 requirement.IsActive = false;
                 TempData["Warning"] = $"El requisito \"{requirement.Title}\" está en uso, así que se DESACTIVÓ en lugar de borrarse.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Warning"]!);
             }
             else
             {
                 _context.Requirements.Remove(requirement);
                 TempData["Success"] = $"Requisito \"{requirement.Title}\" eliminado.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             }
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));

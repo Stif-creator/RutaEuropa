@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Services;
 using RutaEuropa.Models;
 using RutaEuropa.Models.Enums;
 using RutaEuropa.Models.ViewModels;
@@ -11,8 +12,8 @@ namespace RutaEuropa.Controllers
 {
     // Contacto con un asesor.
     //   Estudiante: /AdvisorRequests/Create  → formulario + "mis solicitudes".
-    //   Admin:      /AdvisorRequests         → listado + "Marcar atendida".
-    [Authorize] // como mínimo hay que haber iniciado sesión; las acciones de Admin piden además el rol
+    //   Asesor:     /AdvisorRequests         → listado + "Marcar atendida" (rol Advisor).
+    [Authorize] // como mínimo hay que haber iniciado sesión; las acciones del asesor piden además el rol Advisor
     public class AdvisorRequestsController : Controller
     {
         private readonly AppDbContext _context;
@@ -27,6 +28,7 @@ namespace RutaEuropa.Controllers
         // ==================== Estudiante ====================
 
         // GET: /AdvisorRequests/Create  → nombre y correo precargados desde la cuenta.
+        [Authorize(Roles = "Student")]
         public async Task<IActionResult> Create()
         {
             var phone = await _context.StudentProfiles
@@ -51,6 +53,7 @@ namespace RutaEuropa.Controllers
         // [Bind(Prefix = "Form")]: los campos llegan como "Form.Message", etc.
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Student")]
         public async Task<IActionResult> Create([Bind(Prefix = "Form")] AdvisorRequestFormViewModel form)
         {
             if (!ModelState.IsValid)
@@ -70,6 +73,8 @@ namespace RutaEuropa.Controllers
             });
             await _context.SaveChangesAsync();
 
+            Notifier.AddForAdvisors(_context, $"Nueva solicitud de contacto de {User.Identity!.Name}.", "/AdvisorRequests", Notifier.KindMessage);
+            await Auditor.LogAsync(_context, User, Auditor.Requests, "Envió una solicitud de contacto al asesor");
             TempData["Success"] = "¡Tu consulta fue enviada! Un asesor te contactará pronto.";
             return RedirectToAction(nameof(Create));
         }
@@ -84,7 +89,7 @@ namespace RutaEuropa.Controllers
         // ==================== Admin ====================
 
         // GET: /AdvisorRequests?status=new|attended|all
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Advisor")]
         public async Task<IActionResult> Index(string status = "new")
         {
             IQueryable<AdvisorRequest> query = _context.AdvisorRequests.AsNoTracking();
@@ -100,13 +105,14 @@ namespace RutaEuropa.Controllers
         // POST: /AdvisorRequests/MarkAttended/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Advisor")]
         public async Task<IActionResult> MarkAttended(int id, string status = "new")
         {
             var request = await _context.AdvisorRequests.FindAsync(id);
             if (request == null) return NotFound();
 
             request.Status = AdvisorRequestStatus.Attended;
+            Auditor.Add(_context, User, Auditor.Requests, $"Marcó como atendida la solicitud de {request.FullName}");
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"La solicitud de {request.FullName} quedó marcada como atendida.";

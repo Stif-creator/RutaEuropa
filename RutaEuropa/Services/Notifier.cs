@@ -26,6 +26,17 @@ namespace RutaEuropa.Services
             });
         }
 
+        // Avisa a TODOS los asesores activos (los mensajes y documentos de los estudiantes van al equipo de asesores).
+        public static void AddForAdvisors(AppDbContext context, string message, string? url, string kind)
+        {
+            var advisorIds = context.Users
+                .Where(u => u.IsActive && u.Rol!.RolName == DbSeeder.RoleAdvisor)
+                .Select(u => u.UserId)
+                .ToList();
+            foreach (int id in advisorIds)
+                AddOnce(context, id, message, url, kind);
+        }
+
         // Igual que Add, pero no repite un aviso idéntico que el usuario todavía no leyó
         // (p. ej. 5 respuestas seguidas del asesor = 1 solo aviso "El asesor te respondió").
         public static void AddOnce(AppDbContext context, int userId, string message, string? url, string kind)

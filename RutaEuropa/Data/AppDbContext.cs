@@ -27,6 +27,7 @@ namespace RutaEuropa.Data
         public DbSet<AppSetting> AppSettings { get; set; }
         public DbSet<AdvisorMessage> AdvisorMessages { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         // Fluent API: reglas que no se pueden (o no conviene) expresar con Data Annotations.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -168,6 +169,10 @@ namespace RutaEuropa.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Notification>().HasIndex(n => new { n.UserId, n.IsRead });
+
+            // ---------- Auditoría (bloque 4) ----------
+            // Sin FK a Users a propósito (el registro no debe cambiar ni borrarse). Índice por fecha para listar lo más reciente.
+            modelBuilder.Entity<AuditLog>().HasIndex(a => a.CreatedAt);
         }
     }
 }

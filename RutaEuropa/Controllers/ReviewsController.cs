@@ -7,9 +7,9 @@ using RutaEuropa.Services;
 
 namespace RutaEuropa.Controllers
 {
-    // Revisión de documentos: el asesor (Admin) ve lo que subieron los estudiantes
+    // Revisión de documentos: el asesor (rol Advisor) ve lo que subieron los estudiantes
     // y lo APRUEBA (cuenta como requisito cumplido) o lo RECHAZA con un mensaje.
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Advisor")]
     public class ReviewsController : Controller
     {
         private readonly AppDbContext _context;
@@ -78,6 +78,7 @@ namespace RutaEuropa.Controllers
             progress.ReviewedAt = DateTime.Now;
             progress.ReviewerName = User.Identity!.Name;
             progress.ReviewNote = string.IsNullOrWhiteSpace(note) ? null : Trim(note);
+            Auditor.Add(_context, User, Auditor.Documents, $"Aprobó el documento de \"{progress.Requirement!.Title}\" del estudiante #{userId}");
             Notifier.Add(_context, userId, $"✔ El asesor aprobó tu documento de \"{progress.Requirement!.Title}\".",
                 $"/Checklist#req-{requirementId}", Notifier.KindApproved);
             await _context.SaveChangesAsync();
@@ -112,6 +113,7 @@ namespace RutaEuropa.Controllers
             progress.ReviewedAt = DateTime.Now;
             progress.ReviewerName = User.Identity!.Name;
             progress.ReviewNote = Trim(note);
+            Auditor.Add(_context, User, Auditor.Documents, $"Rechazó el documento de \"{progress.Requirement!.Title}\" del estudiante #{userId}: {progress.ReviewNote}");
             Notifier.Add(_context, userId, $"El asesor rechazó tu documento de \"{progress.Requirement!.Title}\": {progress.ReviewNote}",
                 $"/Checklist#req-{requirementId}", Notifier.KindRejected);
             await _context.SaveChangesAsync();

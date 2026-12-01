@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Services;
 using RutaEuropa.Models;
 
 namespace RutaEuropa.Controllers
@@ -50,6 +51,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Servicio \"{service.Name}\" creado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -80,6 +82,7 @@ namespace RutaEuropa.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"Servicio \"{service.Name}\" actualizado.";
+            await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             return RedirectToAction(nameof(Index));
         }
 
@@ -104,11 +107,13 @@ namespace RutaEuropa.Controllers
             {
                 _context.AgencyServices.Remove(service);
                 TempData["Success"] = $"Servicio \"{service.Name}\" eliminado.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             }
             else
             {
                 service.IsActive = false;
                 TempData["Success"] = $"Servicio \"{service.Name}\" desactivado: ya no aparece en la calculadora.";
+                await Auditor.LogAsync(_context, User, Auditor.Catalog, (string)TempData["Success"]!);
             }
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
