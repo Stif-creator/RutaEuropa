@@ -10,6 +10,8 @@
 | **Entrega final** | 8 de diciembre de 2026 |
 | **Estado** | Sprint 6 terminado + mejoras del equipo (bloques 1 a 4 terminados) |
 
+> 📌 **Cómo leer esta bitácora:** las Secciones 1 a 4 describen el sistema **como es hoy** (actualizadas el 1-dic tras las mejoras del equipo). La Sección 5 cuenta **cómo se llegó** a eso, sprint por sprint y bloque por bloque, con sus pruebas y errores.
+
 > ⚠ **Aviso legal:** Ruta Europa es una plataforma **informativa**. No garantiza la obtención de visas ni resultados migratorios. Toda la información debe verificarse en fuentes oficiales.
 
 ---
@@ -53,28 +55,35 @@ La información sobre requisitos migratorios, costos y trámites para estudiar i
 
 | Rol | Quién es | Qué puede hacer |
 |---|---|---|
-| **Visitante** | Persona sin sesión | Ver la página de inicio, registrarse, iniciar sesión, leer el aviso legal |
-| **Student** | Usuario registrado (el registro público siempre crea Student) | Perfil, calculadora, presupuestos guardados, checklist, documentos, contactar asesor |
-| **Admin** | Personal de la agencia (el primero se crea por el seeder) | Todo lo anterior + panel administrativo: cursos, servicios, costos, requisitos, fuentes oficiales, tipo de cambio, usuarios, solicitudes al asesor |
+| **Visitante** | Persona sin sesión | Ver la portada y el aviso legal, registrarse, iniciar sesión |
+| **Student** (estudiante) | Usuario registrado (el registro público siempre crea Student; debe ser **mayor de 18**) | Perfil, calculadora y presupuestos, **plan de viaje y documentos** (subir PDF/JPG/PNG), **chat con su asesor**, solicitudes de contacto, avisos |
+| **Advisor** (asesor) | Personal de la agencia que atiende a los estudiantes (cuentas creadas por el Admin) | Su panel de pendientes, **chat con estudiantes**, **revisar documentos** (aprobar / rechazar con mensaje), **solicitudes de contacto** |
+| **Admin** (administrador) | Personal que administra el sistema (el primero lo crea el seeder) | **Panel general** (números de todo el sistema), **auditoría**, usuarios y **crear asesores**, catálogo (cursos, servicios, costos, requisitos, fuentes oficiales), configuración (tipo de cambio, semanas mínimas para trabajar) |
+
+**Regla:** cada rol ve solo lo suyo (`[Authorize(Roles = ...)]` en cada controlador). El Admin **no** lee chats ni documentos de los estudiantes: supervisa con números y con la auditoría. *(El rol Asesor se agregó en el bloque 4; antes el Admin hacía ese trabajo.)*
 
 ### 1.4 Requisitos funcionales (RF)
 
-| ID | Requisito | Rol |
-|---|---|---|
-| RF-01 | Registro de usuario con nombre, email (único) y contraseña con confirmación. Crea un usuario con rol Student y un perfil vacío. | Visitante |
-| RF-02 | Inicio y cierre de sesión. Mensaje genérico ante credenciales inválidas. | Visitante / todos |
-| RF-03 | Ver y editar el perfil del estudiante (teléfono, fecha de nacimiento, ciudad, ocupación, fecha deseada de inicio, semanas de curso, curso preferido, rechazo de visa previo, si planea trabajar). | Student |
-| RF-04 | Dashboard con % de perfil completo, % de checklist, último presupuesto y accesos rápidos. | Student |
-| RF-05 | Calculadora de presupuesto: elegir curso, semanas, servicios de la agencia y costos opcionales. Muestra **dos bloques separados**: "Lo que pagarás" (Pagos) y "Lo que debes tener disponible/demostrar" (Fondos). **Nunca se suman en un solo total.** | Student |
-| RF-06 | Guardar presupuestos como "foto" del cálculo, listarlos ("Mis presupuestos"), ver detalle y exportar a CSV. Un usuario solo ve sus presupuestos. | Student |
-| RF-07 | Checklist de requisitos personalizado según el perfil, en dos pestañas: **Antes del viaje** y **Después de llegar a Irlanda**. Se marcan como completados y el progreso persiste. | Student |
-| RF-08 | Gestión de documentos personales (solo metadatos: nombre, estado Pendiente/En proceso/Listo, notas, requisito vinculado). Generar documentos sugeridos desde el checklist. | Student |
-| RF-09 | Panel administrativo: CRUD de cursos, servicios de la agencia, costos, requisitos y fuentes oficiales, indicando **fuente oficial y fecha de verificación**. | Admin |
-| RF-10 | Los registros de catálogo en uso no se borran: se desactivan (`IsActive = false`). | Admin |
-| RF-11 | Edición del tipo de cambio EUR→BOB (AppSetting) y listado de usuarios con opción de desactivar. | Admin |
-| RF-12 | Contacto con un asesor: formulario de solicitud (precargado con nombre/email) y listado en el panel Admin con "Marcar atendida". | Student / Admin |
-| RF-13 | Aviso legal visible en el pie de todas las páginas y destacado en calculadora y checklist. | Todos |
-| RF-14 | Cada costo y requisito muestra una insignia "⚠ Sin verificar" o "✔ Verificado el dd/MM/yyyy · Fuente: X". | Todos |
+| ID | Requisito | Rol | Dónde |
+|---|---|---|---|
+| RF-01 | Registro con nombre, email (único), **fecha de nacimiento (mayor de 18)** y contraseña con confirmación. Crea un Student con su perfil. | Visitante | Sprint 2 · Bloque 1 |
+| RF-02 | Inicio y cierre de sesión (**con confirmación al salir**). Mensaje genérico ante credenciales inválidas. Cada rol entra a su propia pantalla de inicio. | Todos | Sprint 2 · Bloques 1 y 4 |
+| RF-03 | Ver y editar el perfil: **teléfono con prefijo de país (lista con banderas)**, fecha de nacimiento (≥ 18), ciudad, ocupación, **fecha en que quiere empezar el curso**, semanas, curso preferido, rechazo de visa previo, si planea trabajar. | Student | Sprint 3 · Bloque 1 |
+| RF-04 | Dashboard con % de perfil, % de requisitos **aprobados**, último presupuesto, estado de los documentos y accesos rápidos. | Student | Sprints 2–6 · Bloque 2 |
+| RF-05 | Calculadora: curso, semanas, servicios y costos opcionales. **Dos bloques separados**: "Lo que pagarás" (Pagos) y "Lo que debes tener disponible/demostrar" (Fondos). **Nunca se suman en un solo total.** Equivalente en Bs. si hay tipo de cambio. | Student | Sprint 3 |
+| RF-06 | Guardar presupuestos como "foto", listarlos, ver detalle y exportar a CSV. Un usuario solo ve los suyos. | Student | Sprint 3 |
+| RF-07 | **Plan de viaje y documentos** (un solo módulo): requisitos según el perfil, en dos pestañas (Antes del viaje / Después de llegar). Cada requisito se cumple **subiendo su documento** (PDF, JPG o PNG ≤ 5 MB), que queda **En revisión** hasta que el asesor lo aprueba o lo rechaza con un mensaje. | Student | Sprint 5 · Bloque 2 |
+| RF-08 | **Revisión de documentos:** el asesor abre el archivo y lo **aprueba** (cuenta como cumplido) o lo **rechaza con un mensaje obligatorio**; el estudiante puede volver a subirlo. | Advisor | Bloques 2 y 4 |
+| RF-09 | Panel administrativo: CRUD de cursos, servicios, costos, requisitos y fuentes oficiales, con **fuente oficial y fecha de verificación**. | Admin | Sprint 4 |
+| RF-10 | Los registros del catálogo en uso no se borran: se desactivan (`IsActive = false`). | Admin | Sprint 4 |
+| RF-11 | Configuración: tipo de cambio EUR→BOB y **semanas mínimas para poder trabajar** (EJEMPLO – SIN VERIFICAR, con fuente). Usuarios: listar, activar/desactivar y **crear asesores**. | Admin | Sprint 4 · Bloques 1 y 4 |
+| RF-12 | **Chat con el asesor:** una conversación por estudiante, con mensajes nuevos que aparecen solos (cada 5 s). El asesor tiene una bandeja con los "sin leer". Además, formulario de **solicitud de contacto** que el asesor marca como atendida. | Student / Advisor | Sprint 6 · Bloques 3 y 4 |
+| RF-13 | **Avisos (campanita):** al estudiante cuando el asesor responde, aprueba o rechaza un documento, o si elige pocas semanas queriendo trabajar; a los asesores cuando llega un mensaje, un documento o una solicitud. | Todos con sesión | Bloques 3 y 4 |
+| RF-14 | **Aviso de semanas mínimas:** si el estudiante planea trabajar con menos semanas que el mínimo configurado, se le avisa (no se le bloquea) en el perfil y en la calculadora. | Student | Bloque 1 |
+| RF-15 | **Panel general del Admin:** estudiantes, asesores, accesos (y fallidos), trabajo de los asesores, catálogo y actividad reciente. | Admin | Bloque 4 |
+| RF-16 | **Auditoría:** registro de quién hizo qué y cuándo (accesos, documentos, chat sin el texto, solicitudes, catálogo, configuración, usuarios), con filtros, búsqueda, paginación y exportación CSV. | Admin | Bloque 4 |
+| RF-17 | Aviso legal visible en el pie de todas las páginas y destacado en calculadora, plan de viaje y chat. | Todos | Sprint 2 |
+| RF-18 | Cada costo y requisito muestra "⚠ Sin verificar" o "✔ Verificado el dd/MM/yyyy · Fuente: X". | Todos | Sprints 3–5 |
 
 ### 1.5 Requisitos no funcionales (RNF)
 
@@ -82,34 +91,39 @@ La información sobre requisitos migratorios, costos y trámites para estudiar i
 |---|---|
 | RNF-01 | **Seguridad:** contraseñas almacenadas con hash (`PasswordHasher<User>`), nunca en texto plano. |
 | RNF-02 | **Seguridad:** todos los formularios POST protegidos con token antifalsificación (`[ValidateAntiForgeryToken]`). |
-| RNF-03 | **Autorización:** controladores de datos con `[Authorize]`; panel admin con `[Authorize(Roles="Admin")]`. Ningún usuario accede a datos de otro cambiando un id en la URL. |
+| RNF-03 | **Autorización por roles:** cada controlador declara su rol (`Student`, `Advisor` o `Admin`); cada rol ve solo lo suyo. Ningún usuario accede a datos de otro cambiando un id en la URL (el id sale siempre del claim). |
 | RNF-04 | **Integridad:** base de datos relacional con claves foráneas, email único y montos `decimal(18,2)`. |
 | RNF-05 | **Usabilidad:** interfaz en español, responsive básico (Bootstrap), mensajes de validación claros. |
 | RNF-06 | **Mantenibilidad:** arquitectura MVC simple, como la vista en clase; código en inglés y comentado donde haga falta. |
 | RNF-07 | **Veracidad:** los datos de ejemplo se marcan "EJEMPLO – SIN VERIFICAR"; los datos reales los carga el Admin con su fuente y fecha. |
+| RNF-09 | **Archivos seguros:** documentos solo PDF/JPG/PNG ≤ 5 MB, revisando la firma del archivo; guardados fuera de `wwwroot` con nombre aleatorio; solo los abren el dueño y el asesor; nunca van al repositorio. |
+| RNF-10 | **Privacidad y trazabilidad:** la auditoría no guarda contraseñas ni el texto de los mensajes; el Admin no lee chats ni documentos. |
 | RNF-08 | **Portabilidad:** el proyecto se levanta desde cero con `dotnet ef database update` + `dotnet run` (seed automático). |
 
 ### 1.6 Casos de uso principales
 
 | CU | Actor | Descripción breve |
 |---|---|---|
-| CU-01 Registrarse | Visitante | Completa el formulario → se crea su cuenta Student → puede iniciar sesión. |
-| CU-02 Iniciar sesión | Visitante | Ingresa email y contraseña → entra al dashboard (o al panel Admin si es Admin). |
-| CU-03 Completar perfil | Student | Llena sus datos → el sistema personaliza requisitos y semanas por defecto. |
-| CU-04 Calcular presupuesto | Student | Elige curso, semanas y servicios → ve Pagos y Fondos por separado → puede guardarlo y exportarlo. |
-| CU-05 Seguir checklist | Student | Revisa requisitos antes/después del viaje → marca los completados → ve su progreso. |
-| CU-06 Gestionar documentos | Student | Registra el estado de cada documento que va preparando. |
-| CU-07 Contactar asesor | Student | Envía una consulta → el Admin la ve y la marca como atendida. |
-| CU-08 Mantener catálogo | Admin | Crea/edita/desactiva cursos, servicios, costos, requisitos y fuentes; marca la fecha de verificación. |
+| CU-01 Registrarse | Visitante | Completa el formulario (mayor de 18) → se crea su cuenta Student → puede iniciar sesión. |
+| CU-02 Iniciar sesión | Todos | Ingresa email y contraseña → va a su inicio según el rol (dashboard, panel del asesor o panel general). |
+| CU-03 Completar perfil | Student | Llena sus datos (prefijo con bandera, fechas, semanas…) → el sistema personaliza requisitos y avisos. |
+| CU-04 Calcular presupuesto | Student | Elige curso, semanas y servicios → ve Pagos y Fondos por separado → lo guarda y exporta. |
+| CU-05 Subir documentos | Student | En su plan de viaje sube el documento de cada requisito → queda En revisión. |
+| CU-06 Revisar documentos | Advisor | Abre el documento → lo aprueba o lo rechaza con un mensaje → el estudiante recibe el aviso. |
+| CU-07 Chatear | Student / Advisor | El estudiante escribe → los asesores reciben el aviso → un asesor responde → la respuesta aparece sola. |
+| CU-08 Atender solicitudes | Advisor | Ve las solicitudes de contacto y las marca como atendidas. |
+| CU-09 Mantener catálogo | Admin | Crea/edita/desactiva cursos, servicios, costos, requisitos y fuentes; marca la fecha de verificación. |
+| CU-10 Supervisar | Admin | Revisa el panel general y la auditoría (filtra, busca, exporta CSV); crea cuentas de asesor. |
 
 ### 1.7 Fuera de alcance
 - Otros países de destino (solo Irlanda) y otras nacionalidades (solo bolivianos).
 - Otros tipos de viaje (trabajo, turismo, universidad): solo estudios de inglés.
+- Menores de edad (desde el bloque 1 el sistema es solo para mayores de 18).
 - Pagos en línea (la calculadora solo estima; no cobra).
 - Realización de trámites reales ante autoridades (solicitud de visa, registro migratorio, etc.).
-- Subida de archivos reales (los documentos guardan solo información/metadatos), salvo que el equipo decida lo contrario más adelante.
-- Notificaciones por correo, chat en tiempo real, app móvil.
+- Notificaciones por **correo**, app móvil, verificación biométrica (trabajo futuro).
 - Garantía de resultados migratorios o asesoría legal.
+- *Antes estaban fuera de alcance y se incorporaron a pedido del equipo:* subida de documentos reales (bloque 2), chat con el asesor y notificaciones dentro de la app (bloque 3).
 
 ---
 
@@ -128,7 +142,7 @@ La información sobre requisitos migratorios, costos y trámites para estudiar i
 
 ### 2.3 Autenticación por cookies con roles propios y contraseñas con hash
 - **Cookies:** al iniciar sesión el servidor entrega una cookie cifrada que identifica al usuario en cada petición. Es lo visto en clase y no requiere ASP.NET Identity (más complejo).
-- **Roles propios:** tablas `Users` y `Rols` como en la referencia; roles `Admin` y `Student`.
+- **Roles propios:** tablas `Users` y `Rols` como en la referencia; roles `Student`, `Advisor` (agregado en el bloque 4) y `Admin`. Cada controlador declara qué rol puede entrar.
 - **Hash:** un hash es una transformación de un solo sentido; se guarda el hash de la contraseña, nunca la contraseña. Usamos `PasswordHasher<User>` (incluido en el framework), que además agrega "sal" aleatoria. Si alguien roba la BD, no obtiene las contraseñas.
 - **Mejoras sobre la referencia:** hash en vez de texto plano, `[ValidateAntiForgeryToken]` en todos los POST, claim `NameIdentifier` con el UserId real (la referencia usaba `Name = "User"` fijo) y `[Authorize]` en los controladores.
 
@@ -201,12 +215,15 @@ erDiagram
     Course |o--o{ StudentProfile : "preferido por"
     User ||--o{ UserRequirementProgress : "avanza"
     Requirement ||--o{ UserRequirementProgress : "se marca en"
-    User ||--o{ UserDocument : "registra"
-    Requirement |o--o{ UserDocument : "vinculado a"
+    User ||--o{ UserDocument : "registra (en desuso)"
+    Requirement |o--o{ UserDocument : "vinculado a (en desuso)"
     User ||--o{ BudgetEstimate : "guarda"
     Course |o--o{ BudgetEstimate : "usado en"
     BudgetEstimate ||--|{ BudgetEstimateLine : "contiene"
     User |o--o{ AdvisorRequest : "envía"
+    User ||--o{ AdvisorMessage : "conversación de"
+    User ||--o{ AdvisorMessage : "escribe"
+    User ||--o{ Notification : "recibe"
     OfficialSource |o--o{ Course : "respalda"
     OfficialSource |o--o{ CostItem : "respalda"
     OfficialSource |o--o{ Requirement : "respalda"
@@ -226,6 +243,7 @@ erDiagram
     }
     StudentProfile {
         int UserId PK,FK
+        string PhonePrefix
         string Phone
         date BirthDate
         int CourseWeeks
@@ -277,6 +295,9 @@ erDiagram
         int UserId PK,FK
         int RequirementId PK,FK
         bool IsCompleted
+        int Status
+        string StoredFileName
+        string ReviewNote
         datetime CompletedAt
     }
     UserDocument {
@@ -312,7 +333,34 @@ erDiagram
         string Key PK
         string Value
     }
+    AdvisorMessage {
+        int AdvisorMessageId PK
+        int StudentUserId FK
+        int SenderUserId FK
+        bool IsFromAdvisor
+        string Body
+        datetime SentAt
+        datetime ReadAt
+    }
+    Notification {
+        int NotificationId PK
+        int UserId FK
+        string Message
+        string Url
+        bool IsRead
+    }
+    AuditLog {
+        int AuditLogId PK
+        datetime CreatedAt
+        int UserId
+        string UserName
+        string Role
+        string Category
+        string Action
+    }
 ```
+
+*`AuditLog` no tiene relación (FK) con `User` a propósito: guarda una copia del nombre y del rol para que el registro no cambie nunca. En `UserRequirementProgress` también se guardan el archivo subido y la revisión (Status, StoredFileName, ReviewNote…), y en `StudentProfile` el `PhonePrefix`.*
 
 *(Se ve como diagrama en VS Code con la extensión de Mermaid, en GitHub o en mermaid.live.)*
 
@@ -322,6 +370,9 @@ erDiagram
 - **Cascade solo desde User:** si se borra un usuario se borran su perfil, progreso, documentos y presupuestos (son "suyos" y no tienen sentido sin él). Las líneas de presupuesto se borran con su presupuesto.
 - **SetNull en AdvisorRequest:** si se borrara un usuario, la solicitud se conserva como historial de la agencia.
 - **Desactivar en vez de borrar:** los registros del catálogo tienen `IsActive`. En el panel Admin, "Eliminar" un elemento en uso lo **desactiva** (`IsActive = false`): deja de aparecer para nuevos cálculos, pero los datos históricos siguen intactos. Es más seguro que el borrado físico y permite reactivarlo.
+- **Mensajes del chat:** Cascade desde el estudiante dueño de la conversación; **NoAction** desde el remitente (SQL Server no permite dos caminos de borrado en cascada hacia `Users`; además los usuarios nunca se borran, se desactivan).
+- **Avisos:** Cascade desde el usuario. **Auditoría:** sin FK, nunca se borra ni se edita desde la app.
+- **Documento aprobado = requisito cumplido:** `IsCompleted` solo es `true` cuando `Status = Approved`; un documento aprobado ya no se puede reemplazar.
 - **Presupuesto como "foto":** `BudgetEstimateLine` copia concepto y monto en el momento del cálculo; si el Admin cambia un precio después, el presupuesto guardado no cambia.
 
 ---
@@ -480,36 +531,32 @@ Wireframes en texto (la estructura de cada pantalla; el diseño visual final usa
  Admin ve: Fecha | Nombre | Correo | Mensaje | Estado | [Marcar atendida]
 ```
 
-### 4.12 Pantallas, rutas y roles (planificado)
+### 4.12 Pantallas, rutas y roles (estado actual)
+
+*Los wireframes 4.1–4.11 son los prototipos del Sprint 1. La tabla siguiente es la lista **real** de pantallas al 1-dic (después del rediseño visual del Sprint 5 y de los bloques 1–4).*
 
 | Pantalla | Ruta (/Controlador/Acción) | Rol |
 |---|---|---|
-| Inicio público | `/Home/Index` | Todos |
-| Login | `/Access/Login` | Visitante |
-| Registro | `/Access/Register` | Visitante |
-| Cerrar sesión | `/Access/Logout` (POST) | Logueado |
-| Acceso denegado | `/Access/Denied` | Todos |
-| Dashboard | `/Dashboard/Index` | Logueado |
-| Perfil (ver / editar) | `/Profile/Index`, `/Profile/Edit` | Logueado |
-| Calculadora | `/Budget/Index` (GET formulario, POST calcular) | Logueado |
-| Guardar presupuesto | `/Budget/Save` (POST) | Logueado |
-| Mis presupuestos | `/Budget/List`, `/Budget/Details/{id}` | Logueado (solo los propios) |
-| Exportar CSV | `/Budget/ExportCsv/{id}` | Logueado (solo los propios) |
-| Checklist | `/Checklist/Index`, `/Checklist/Toggle` (POST) | Logueado |
-| Documentos | `/Documents/Index`, `Create`, `Edit/{id}`, `Delete/{id}`, `GenerateSuggested` (POST) | Logueado (solo los propios) |
-| Contactar asesor | `/AdvisorRequests/Create` | Logueado |
-| Panel Admin | `/Admin/Index` | Admin |
-| Fuentes oficiales (CRUD) | `/OfficialSources/...` | Admin |
-| Cursos (CRUD) | `/Courses/...` | Admin |
-| Servicios (CRUD) | `/AgencyServices/...` | Admin |
-| Costos (CRUD) | `/CostItems/...` | Admin |
-| Requisitos (CRUD) | `/Requirements/...` | Admin |
-| Tipo de cambio | `/Admin/Settings` | Admin |
-| Usuarios | `/Admin/Users`, `/Admin/ToggleUserActive/{id}` (POST) | Admin |
-| Solicitudes al asesor | `/AdvisorRequests/Index`, `/AdvisorRequests/MarkAttended/{id}` (POST) | Admin |
-| Páginas de error | `/Home/Status?code=404` (automático), `/Home/Error` (500) | Todos |
-
-*"Logueado" = cualquier usuario con sesión (`[Authorize]`). Las rutas finales pueden ajustarse levemente al implementarlas; se actualizará esta tabla.*
+| Portada, aviso legal, errores | `/Home/Index`, `/Home/Privacy`, `/Home/Status?code=404`, `/Home/Error` | Todos |
+| Login / Registro / Acceso denegado | `/Access/Login`, `/Access/Register`, `/Access/Denied` | Visitante / Todos |
+| Cerrar sesión (con confirmación) | `/Access/Logout` (POST) | Con sesión |
+| Avisos (campanita) | `/Notifications`, `/Notifications/Open/{id}`, `/Notifications/MarkAllRead` (POST) | Con sesión (solo los propios) |
+| Dashboard | `/Dashboard` (Admin → `/Admin`, Asesor → `/Advisor`) | Student |
+| Perfil | `/Profile`, `/Profile/Edit` | Student |
+| Calculadora y presupuestos | `/Budget` (GET/POST), `/Budget/Save` (POST), `/Budget/List`, `/Budget/Details/{id}`, `/Budget/ExportCsv/{id}` | Student (solo los propios) |
+| Plan de viaje y documentos | `/Checklist`, `/Checklist/Upload` (POST), `/Checklist/ViewFile/{id}` | Student (solo los propios) |
+| (ruta antigua) Mis documentos | `/Documents` → redirige a `/Checklist` | Student |
+| Chat con mi asesor | `/Chat`, `/Chat/Send` (POST), `/Chat/Poll` (JSON) | Student |
+| Solicitud de contacto | `/AdvisorRequests/Create` | Student |
+| Panel del asesor | `/Advisor` | Advisor |
+| Chat con estudiantes | `/Chat/Inbox`, `/Chat/Conversation/{id}`, `/Chat/Reply` (POST), `/Chat/Poll` (JSON) | Advisor |
+| Revisar documentos | `/Reviews`, `/Reviews/ViewFile`, `/Reviews/Approve` y `/Reviews/Reject` (POST) | Advisor |
+| Solicitudes de contacto | `/AdvisorRequests`, `/AdvisorRequests/MarkAttended/{id}` (POST) | Advisor |
+| Panel general | `/Admin` | Admin |
+| Auditoría | `/Admin/Audit`, `/Admin/AuditCsv` | Admin |
+| Usuarios y asesores | `/Admin/Users`, `/Admin/CreateAdvisor`, `/Admin/ToggleUserActive/{id}` (POST) | Admin |
+| Configuración | `/Admin/Settings` | Admin |
+| Catálogo (CRUD) | `/Courses/...`, `/AgencyServices/...`, `/CostItems/...`, `/Requirements/...`, `/OfficialSources/...` | Admin |
 
 ---
 
@@ -1639,11 +1686,12 @@ Al terminar se borraron los datos de prueba: el curso y el asesor de prueba, los
 |---|---|---|
 | Admin | `admin@rutaeuropa.test` | `Admin123!` |
 | Student | `estudiante@rutaeuropa.test` | `Estudiante123!` |
+| Student (Lucía) | `estudiante2@rutaeuropa.test` | `Estudiante123!` |
 | Advisor (asesora) | `asesor@rutaeuropa.test` | `Asesor123!` |
-| Student | `estudiante2@rutaeuropa.test` | `Estudiante123!` |
 
 - **Estudiante Demo**: perfil parcial (Cochabamba, estudiante universitario, 25 semanas), ideal para mostrar cómo se completa el perfil. Tiene una consulta de ejemplo al asesor.
-- **Lucía Demo**: 16 años, con rechazo de visa previo, perfil completo. Su plan de viaje incluye los requisitos condicionales.
+- **Lucía Demo**: 22 años (antes 16; cambió con la regla "solo mayores de 18"), con rechazo de visa previo y **planea trabajar con 12 semanas**: muestra el requisito condicional por rechazo y el **aviso de semanas mínimas**.
+- **Asesora Demo**: rol Asesor. Responde el chat de ejemplo del estudiante demo, revisa documentos y solicitudes. Los demás asesores los crea el Admin en "Usuarios y asesores".
 
 ### B. Glosario
 | Término | Significado simple |
@@ -1698,7 +1746,15 @@ Al terminar se borraron los datos de prueba: el curso y el asesor de prueba, los
 | **Filtro global** | Regla que ASP.NET aplica a todas las acciones (p. ej. exigir el token antiforgery en todo POST). |
 | **Revocar una sesión** | Invalidar la cookie de alguien antes de que expire (p. ej. al desactivar su cuenta). |
 
-*(Se ampliará en los siguientes sprints.)*
+| **Rol Advisor (asesor)** | Rol que atiende a los estudiantes: chat, revisión de documentos y solicitudes. |
+| **Auditoría** | Registro de quién hizo qué y cuándo (`AuditLogs`); lo consulta el Admin. |
+| **Sondeo (polling)** | La página pregunta al servidor cada pocos segundos si hay algo nuevo (así funciona el chat). |
+| **JSON** | Formato de texto para enviar datos entre el servidor y JavaScript. |
+| **ViewComponent** | "Mini vista con su propio código" que se pone en el layout (la campanita de avisos). |
+| **Firma del archivo (magic bytes)** | Primeros bytes que revelan el tipo real de un archivo (un PDF empieza por `%PDF`). |
+| **multipart/form-data** | Tipo de formulario necesario para enviar archivos. |
+| **XSS** | Ataque que mete código en un texto para que se ejecute en la pantalla de otro; se evita mostrando todo como texto. |
+| **Principio de mínimo privilegio** | Cada usuario accede solo a lo que necesita para su trabajo. |
 
 ### C. Cómo correr el proyecto desde cero
 1. Requisitos: .NET SDK 10, SQL Server LocalDB (viene con Visual Studio), herramienta `dotnet-ef`.
@@ -1706,3 +1762,5 @@ Al terminar se borraron los datos de prueba: el curso y el asesor de prueba, los
 3. En la carpeta raíz: `dotnet build`.
 4. `dotnet ef database update --project RutaEuropa` → crea la BD `DBRutaEuropa` con todas las tablas.
 5. `dotnet run --project RutaEuropa --launch-profile http` → abrir `http://localhost:5073`.
+6. Entrar con las cuentas del Anexo A (estudiante, Lucía, asesora y Admin).
+7. Alternativa en otra PC: `git clone https://github.com/Stif-creator/RutaEuropa.git` y seguir desde el paso 2.
