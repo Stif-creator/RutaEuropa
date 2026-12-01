@@ -25,6 +25,8 @@ namespace RutaEuropa.Data
         public DbSet<BudgetEstimateLine> BudgetEstimateLines { get; set; }
         public DbSet<AdvisorRequest> AdvisorRequests { get; set; }
         public DbSet<AppSetting> AppSettings { get; set; }
+        public DbSet<AdvisorMessage> AdvisorMessages { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
 
         // Fluent API: reglas que no se pueden (o no conviene) expresar con Data Annotations.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -138,6 +140,34 @@ namespace RutaEuropa.Data
                 .WithMany(u => u.AdvisorRequests)
                 .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // ---------- Chat con el asesor (bloque 3) ----------
+            // La conversación es del estudiante: si se borrara el estudiante, se borran sus mensajes.
+            modelBuilder.Entity<AdvisorMessage>()
+                .HasOne(m => m.Student)
+                .WithMany()
+                .HasForeignKey(m => m.StudentUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // El remitente también es un User. SQL Server no permite DOS caminos en cascada hacia
+            // la misma tabla, así que este se deja en NoAction (los usuarios nunca se borran: se desactivan).
+            modelBuilder.Entity<AdvisorMessage>()
+                .HasOne(m => m.Sender)
+                .WithMany()
+                .HasForeignKey(m => m.SenderUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Para cargar rápido la conversación de un estudiante en orden.
+            modelBuilder.Entity<AdvisorMessage>().HasIndex(m => new { m.StudentUserId, m.AdvisorMessageId });
+
+            // ---------- Notificaciones (bloque 3) ----------
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.User)
+                .WithMany()
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Notification>().HasIndex(n => new { n.UserId, n.IsRead });
         }
     }
 }

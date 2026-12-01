@@ -104,7 +104,8 @@ namespace RutaEuropa.Controllers
                 RolId = studentRol.RolId,           // el registro público siempre crea Student
                 CreatedAt = DateTime.Now,
                 IsActive = true,
-                StudentProfile = new StudentProfile() // perfil vacío (1–1), se completa en el Sprint 3
+                // Perfil 1–1 con la fecha de nacimiento (ya validada: mayor de 18). El resto se completa en "Mi perfil".
+                StudentProfile = new StudentProfile { BirthDate = model.BirthDate }
             };
             user.PasswordHash = _hasher.HashPassword(user, model.Password);
 

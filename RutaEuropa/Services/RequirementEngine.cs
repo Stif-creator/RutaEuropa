@@ -64,13 +64,25 @@ namespace RutaEuropa.Services
         };
     }
 
-    // Foto del checklist de un usuario: su perfil, los requisitos que le aplican y cuáles completó.
-    // La usan el Checklist, los Documentos y el Dashboard, así el % se calcula igual en todos lados.
+    // Foto del checklist de un usuario: su perfil, los requisitos que le aplican y el estado de cada documento.
+    // La usan el Checklist y el Dashboard, así el % se calcula igual en todos lados.
+    // "Completado" = documento APROBADO por el asesor (ya no basta con marcar una casilla).
     public class ChecklistSnapshot
     {
         public StudentProfile? Profile { get; set; }
         public List<Requirement> Applicable { get; set; } = new();
         public HashSet<int> CompletedIds { get; set; } = new();
+
+        // Progreso por requisito (archivo subido, estado, mensaje del asesor). Clave = RequirementId.
+        public Dictionary<int, UserRequirementProgress> Progress { get; set; } = new();
+
+        public UserRequirementProgress? ProgressOf(int requirementId) =>
+            Progress.TryGetValue(requirementId, out var p) ? p : null;
+
+        public ReviewStatus StatusOf(int requirementId) => ProgressOf(requirementId)?.Status ?? ReviewStatus.NotSubmitted;
+
+        // Cuántos requisitos aplicables están en cierto estado (p. ej. cuántos esperan revisión).
+        public int CountByStatus(ReviewStatus status) => Applicable.Count(r => StatusOf(r.RequirementId) == status);
 
         public int CompletedCount(RequirementStage? stage = null) =>
             Applicable.Count(r => (stage == null || r.Stage == stage) && CompletedIds.Contains(r.RequirementId));
@@ -94,17 +106,17 @@ namespace RutaEuropa.Services
                 .Where(r => r.IsActive)
                 .ToListAsync();
 
-            var completed = await context.UserRequirementProgress
+            var progress = await context.UserRequirementProgress
                 .AsNoTracking()
-                .Where(p => p.UserId == userId && p.IsCompleted)
-                .Select(p => p.RequirementId)
+                .Where(p => p.UserId == userId)
                 .ToListAsync();
 
             return new ChecklistSnapshot
             {
                 Profile = profile,
                 Applicable = RequirementEngine.GetApplicable(active, profile, DateTime.Today),
-                CompletedIds = completed.ToHashSet()
+                CompletedIds = progress.Where(p => p.Status == ReviewStatus.Approved).Select(p => p.RequirementId).ToHashSet(),
+                Progress = progress.ToDictionary(p => p.RequirementId)
             };
         }
     }

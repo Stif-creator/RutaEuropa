@@ -14,6 +14,11 @@
     No garantiza resultados migratorios; confirma siempre los montos en fuentes oficiales.
 </div>
 
+@if (ViewBag.WorkWarning != null)
+{
+    <div class="alert alert-warning" role="alert">💼 @ViewBag.WorkWarning</div>
+}
+
 @* ---------- Formulario ---------- *@
 <div class="card shadow-sm mb-4">
     <div class="card-body p-4">

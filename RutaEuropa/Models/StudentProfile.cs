@@ -12,8 +12,14 @@ namespace RutaEuropa.Models
         public int UserId { get; set; }
         public User? User { get; set; }
 
+        // Prefijo del país (p. ej. "+591"). Se elige de una lista con banderas.
+        [StringLength(5)]
+        [Display(Name = "Prefijo")]
+        public string? PhonePrefix { get; set; }
+
+        // Número sin el prefijo (solo dígitos y espacios).
         [StringLength(20, ErrorMessage = "El teléfono no puede superar 20 caracteres.")]
-        [RegularExpression(@"^\+?[0-9 ]{7,20}$", ErrorMessage = "El teléfono solo puede tener números, espacios y un + inicial.")]
+        [RegularExpression(@"^[0-9 ]{6,20}$", ErrorMessage = "El número solo puede tener dígitos y espacios (mínimo 6).")]
         [Display(Name = "Teléfono")]
         public string? Phone { get; set; }
 
@@ -30,7 +36,8 @@ namespace RutaEuropa.Models
         public string? Occupation { get; set; }
 
         [DataType(DataType.Date)]
-        [Display(Name = "Fecha deseada de inicio")]
+        // Primer día de clases en Irlanda (antes se llamaba "fecha deseada de inicio").
+        [Display(Name = "Fecha en que quieres empezar tu curso")]
         public DateTime? DesiredStartDate { get; set; }
 
         [Range(1, 52, ErrorMessage = "Las semanas de curso deben estar entre 1 y 52.")]

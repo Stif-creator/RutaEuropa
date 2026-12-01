@@ -8,7 +8,7 @@
 | **Carrera** | Ingeniería de Sistemas (2º año) |
 | **Tecnología** | ASP.NET Core MVC (net10.0) + Razor + Entity Framework Core + SQL Server LocalDB |
 | **Entrega final** | 8 de diciembre de 2026 |
-| **Estado** | Sprint 6 terminado |
+| **Estado** | Sprint 6 terminado + mejoras del equipo (bloques 1, 2 y 3 de 4) |
 
 > ⚠ **Aviso legal:** Ruta Europa es una plataforma **informativa**. No garantiza la obtención de visas ni resultados migratorios. Toda la información debe verificarse en fuentes oficiales.
 
@@ -28,6 +28,9 @@
    - [Sprint 4 — Panel administrativo y CRUD](#sprint-4--panel-administrativo-y-crud)
    - [Sprint 5 — Checklist, documentos y rediseño](#sprint-5--checklist-y-documentos--lógica-de-requisitos--rediseño-visual)
    - [Sprint 6 — Integración de módulos](#sprint-6--integración-de-módulos)
+   - [Mejoras del equipo — Bloque 1](#mejoras-del-equipo--bloque-1-correcciones-del-perfil-y-confirmación-al-salir)
+   - [Mejoras del equipo — Bloque 2](#mejoras-del-equipo--bloque-2-plan-de-viaje-y-documentos-en-uno-con-revisión-del-asesor)
+   - [Mejoras del equipo — Bloque 3](#mejoras-del-equipo--bloque-3-chat-con-el-asesor-y-notificaciones)
 6. [Anexos](#anexos)
 
 ---
@@ -160,7 +163,8 @@ Un **enum** es una lista cerrada de valores con nombre. En la BD se guarda el n�
 | `CostType` | Payment = 1 (Pago) · ProofOfFunds = 2 (Fondos a demostrar) |
 | `RequirementStage` | PreTravel = 1 (Antes del viaje) · PostArrival = 2 (Después de llegar) |
 | `RequirementCondition` | Always = 0 · OnlyMinors = 1 · OnlyIfPreviousRefusal = 2 · OnlyIfPlansToWork = 3 |
-| `DocumentStatus` | Pending = 0 · InProgress = 1 · Ready = 2 |
+| `DocumentStatus` | Pending = 0 · InProgress = 1 · Ready = 2 *(en desuso desde el bloque 2)* |
+| `ReviewStatus` | NotSubmitted = 0 (Falta subir) · Submitted = 1 (En revisión) · Approved = 2 (Aprobado) · Rejected = 3 (Rechazado) |
 | `AdvisorRequestStatus` | New = 0 · Attended = 1 |
 
 ### 3.2 Entidades (tablas)
@@ -169,18 +173,20 @@ Un **enum** es una lista cerrada de valores con nombre. En la BD se guarda el n�
 |---|---|---|---|
 | `Rol` (Rols) | RolId, RolName (único) | 1–N con User | Restrict |
 | `User` (Users) | UserId, FullName, Email (único), PasswordHash, RolId, CreatedAt, IsActive | N–1 Rol · 1–1 StudentProfile | — |
-| `StudentProfile` | **UserId (PK = FK)**, Phone, BirthDate, CityOfResidence, Occupation, DesiredStartDate, CourseWeeks, PreferredCourseId?, HasPreviousVisaRefusal, PlansToWork, Notes | 1–1 User · N–1 Course (opcional) | Cascade desde User · Restrict desde Course |
+| `StudentProfile` | **UserId (PK = FK)**, PhonePrefix, Phone, BirthDate, CityOfResidence, Occupation, DesiredStartDate, CourseWeeks, PreferredCourseId?, HasPreviousVisaRefusal, PlansToWork, Notes | 1–1 User · N–1 Course (opcional) | Cascade desde User · Restrict desde Course |
 | `OfficialSource` | OfficialSourceId, Name, Url | 1–N con Course, CostItem, Requirement | — |
 | `Course` | CourseId, Name, SchoolName, City, WeeklyHours, WeeklyPriceEur, Description, IsActive, OfficialSourceId?, LastVerifiedDate? | N–1 OfficialSource | Restrict |
 | `AgencyService` | AgencyServiceId, Name, Description, PriceEur, IsActive | — | — |
 | `CostItem` | CostItemId, Name, Description, AmountEur, CostType, IsPerWeek, IsMandatory, IsActive, OfficialSourceId?, LastVerifiedDate? | N–1 OfficialSource | Restrict |
 | `Requirement` | RequirementId, Title, Description, Stage, SortOrder, IsMandatory, Condition, IsActive, OfficialSourceId?, LastVerifiedDate? | N–1 OfficialSource | Restrict |
-| `UserRequirementProgress` | **(UserId, RequirementId)** clave compuesta, IsCompleted, CompletedAt? | N–1 User · N–1 Requirement | Cascade desde User · Restrict desde Requirement |
-| `UserDocument` | UserDocumentId, UserId, RequirementId?, Name, Status, Notes, UpdatedAt | N–1 User · N–1 Requirement (opcional) | Cascade desde User · Restrict desde Requirement |
+| `UserRequirementProgress` | **(UserId, RequirementId)** clave compuesta, IsCompleted (= aprobado), CompletedAt?, Status, OriginalFileName, StoredFileName, ContentType, FileSizeBytes, UploadedAt, ReviewedAt, ReviewerName, ReviewNote | N–1 User · N–1 Requirement | Cascade desde User · Restrict desde Requirement |
+| `UserDocument` *(en desuso desde el bloque 2)* | UserDocumentId, UserId, RequirementId?, Name, Status, Notes, UpdatedAt | N–1 User · N–1 Requirement (opcional) | Cascade desde User · Restrict desde Requirement |
 | `BudgetEstimate` | BudgetEstimateId, UserId, CourseId?, Weeks, TotalPaymentsEur, TotalFundsEur, CreatedAt | N–1 User · N–1 Course (opcional) · 1–N Lines | Cascade desde User · Restrict desde Course |
 | `BudgetEstimateLine` | BudgetEstimateLineId, BudgetEstimateId, Concept, AmountEur, CostType | N–1 BudgetEstimate | Cascade desde BudgetEstimate |
 | `AdvisorRequest` | AdvisorRequestId, UserId?, FullName, Email, Phone?, Message, Status, CreatedAt | N–1 User (opcional) | SetNull desde User |
-| `AppSetting` | **Key (PK, texto)**, Value, UpdatedAt | — | — |
+| `AdvisorMessage` *(bloque 3)* | AdvisorMessageId, StudentUserId, SenderUserId, IsFromAdvisor, Body, SentAt, ReadAt? | N–1 User (estudiante) · N–1 User (remitente) | Cascade desde estudiante · NoAction desde remitente |
+| `Notification` *(bloque 3)* | NotificationId, UserId, Message, Url?, Kind, CreatedAt, IsRead | N–1 User | Cascade desde User |
+| `AppSetting` | **Key (PK, texto)**, Value, UpdatedAt — claves usadas: `EurToBobRate`, `MinWeeksForWorkPermission` | — | — |
 
 Todas las columnas de dinero son `decimal(18,2)` (18 dígitos en total, 2 decimales: exacto, sin errores de redondeo como `float`).
 
@@ -1219,6 +1225,304 @@ Al terminar se **borró el usuario del recorrido** y su consulta. Se conservan l
 #### Pendientes / deuda técnica
 - Responder al estudiante sigue siendo por correo o teléfono, fuera del sistema (no hay chat ni notificaciones: fuera de alcance).
 - Si el Admin desactiva un requisito, el progreso del estudiante en él se conserva, pero ya no cuenta para el %.
+
+---
+
+### Mejoras del equipo — Bloque 1: correcciones del perfil y confirmación al salir
+**Fecha:** 30-nov · **Origen:** lista de correcciones y propuestas del equipo (Stif y Franz) antes del Sprint 7
+
+#### Objetivo
+Aplicar las correcciones 1 a 4 del perfil y la propuesta "confirmación para el cierre de sesión". Antes se hizo un **commit de seguridad** de los Sprints 3–6 (`60f205b`), que estaban sin commit.
+
+#### Plan aprobado para la lista del equipo
+| Bloque | Contenido | Estado |
+|---|---|---|
+| 1 | Correcciones 1–4 (prefijo con bandera, mayor de 18, fecha de inicio clara, semanas mínimas para trabajar) + confirmación al salir | ✅ este bloque |
+| 2 | Corrección 5: unir checklist y documentos, con subida de archivos y revisión del Admin | ✅ terminado |
+| 3 | Chat con el asesor (actualización cada 5 s) + notificaciones dentro de la app | ✅ terminado |
+| 4 | Auditoría de las acciones del Admin (el Admin hace también de asesor) | Pendiente |
+| — | Verificación biométrica | **Trabajo futuro**: necesita WebAuthn/passkeys (paquete fuera de la lista y mucho JavaScript). Alternativa barata propuesta: volver a pedir la contraseña en acciones críticas. |
+
+#### Qué se hizo
+- **Prefijo telefónico con bandera.** Nuevo campo `StudentProfile.PhonePrefix` (migración `AddPhonePrefix`). En "Editar perfil" hay una lista desplegable de Bootstrap con 12 países y su bandera; Bolivia (+591) va por defecto. El número se guarda **sin** el prefijo. Las banderas son SVG propios (`_Flag.cshtml`), porque **Windows no muestra los emojis de banderas** (aparecen como "BO", "IE").
+- **Solo mayores de 18 años.** Se valida en el **registro** (ahora pide fecha de nacimiento) y en el **perfil**. El calendario tampoco deja elegir una fecha posterior a "hoy − 18 años" (atributo `max`). El requisito "Autorización de viaje para menores" se **desactivó** (no se borró) y la demo **Lucía pasó a tener 22 años**.
+- **Fecha de inicio más clara.** "Fecha deseada de inicio" ahora se llama **"Fecha en que quieres empezar tu curso"**, con la ayuda "primer día de clases; tu viaje debería ser unos días antes". Además no puede estar en el pasado.
+- **Semanas mínimas para trabajar.** Nuevo valor configurable `MinWeeksForWorkPermission` en `AppSettings`, que el Admin edita en **Configuración** (antes "Tipo de cambio"). Su valor inicial, 25, va marcado **EJEMPLO – SIN VERIFICAR**, con enlace a irishimmigration.ie. Si el estudiante marca "Planeo trabajar" con menos semanas, ve un **aviso** (no un bloqueo) en vivo mientras edita, al guardar, en "Mi perfil" y en la calculadora.
+- **Confirmación al cerrar sesión.** Los dos botones "Cerrar sesión" abren una ventana de Bootstrap ("¿Cerrar sesión?"). El POST con token antiforgery está dentro de esa ventana.
+
+#### Archivos creados/modificados
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Services/PhoneCountries.cs` | Creado | Lista de países (ISO, nombre, prefijo), validación y separación de teléfonos antiguos |
+| `Services/WorkPermissionRule.cs` | Creado | Lee las semanas mínimas de AppSettings, decide si hay que avisar y arma el texto del aviso |
+| `Views/Shared/_Flag.cshtml` | Creado | Banderas simplificadas en SVG (30×20) |
+| `Models/StudentProfile.cs` | Modificado | Campo `PhonePrefix`; `Phone` sin prefijo; nombre nuevo de la fecha de inicio |
+| `Models/ViewModels/ProfileViewModel.cs` | Modificado | Prefijo, mayor de 18, fecha de inicio no pasada, semanas mínimas para el aviso |
+| `Models/ViewModels/RegisterViewModel.cs` | Modificado | Fecha de nacimiento obligatoria y mayor de 18 (`IValidatableObject`) |
+| `Models/ViewModels/AdminViewModels.cs` | Modificado | `MinWeeksForWorkPermission` en la configuración |
+| `Controllers/ProfileController.cs` | Modificado | Guarda el prefijo, separa teléfonos antiguos y avisa por las semanas |
+| `Controllers/AccessController.cs` | Modificado | El registro guarda la fecha de nacimiento en el perfil |
+| `Controllers/AdminController.cs` | Modificado | Lee y guarda las semanas mínimas |
+| `Controllers/BudgetController.cs` | Modificado | Aviso de semanas en la calculadora |
+| `Views/Profile/Edit.cshtml`, `Index.cshtml` | Modificados | Lista con banderas, ayudas, aviso en vivo (JS) y teléfono con bandera |
+| `Views/Access/Register.cshtml` | Modificado | Campo de fecha de nacimiento |
+| `Views/Admin/Settings.cshtml` | Reescrito | Página "Configuración" con dos tarjetas: tipo de cambio y permiso de trabajo |
+| `Views/Budget/Index.cshtml` | Modificado | Muestra el aviso de semanas |
+| `Views/Shared/_Layout.cshtml` | Modificado | Ventana de confirmación al salir; el menú dice "Configuración" |
+| `Data/DbSeeder.cs` | Modificado | Lucía adulta y que planea trabajar; requisito de menores inactivo; ajustes idempotentes para BD existentes |
+| `wwwroot/css/site.css` | Modificado | Estilo de la lista de prefijos y de las banderas |
+| `Migrations/20261201025222_AddPhonePrefix.cs` | Generado | `ALTER TABLE StudentProfiles ADD PhonePrefix nvarchar(5) NULL` |
+
+#### Comandos ejecutados
+```powershell
+git add -A ; git commit -m "Sprints 3-6: ..."     # commit de seguridad 60f205b
+dotnet build -o <scratchpad>\build                # tras cada paso: 0 errores, 0 advertencias
+dotnet ef migrations add AddPhonePrefix            # nueva columna PhonePrefix
+dotnet ef database update                          # en la TERMINAL DEL USUARIO (no en la consola aislada)
+dotnet run --launch-profile http                   # en la terminal del usuario, http://localhost:5073
+bash test_block1.sh                                # pruebas HTTP con curl
+```
+
+#### Decisiones y por qué
+- **Aviso y no bloqueo para las semanas.** La decisión es del estudiante: el sistema le **informa** de la consecuencia, pero no le impide guardar.
+- **El 25 no está escrito en el código como dato oficial.** Vive en `AppSettings` y lo edita el Admin. La pantalla dice "EJEMPLO – SIN VERIFICAR", con la fuente oficial. Así se respeta la regla de no inventar datos oficiales.
+- **Desactivar y no borrar** el requisito de menores: el historial de quien lo tenía marcado se conserva y el Admin puede reactivarlo.
+- **Ajustes "de política" en el seeder** (`ApplyPolicyUpdatesAsync`): hacen que la BD que ya existía en la PC reciba los mismos cambios que una BD nueva (Lucía adulta, requisito inactivo, teléfonos separados, valor de semanas). Son idempotentes.
+- **La fecha de nacimiento se pide en el registro**: es la única forma de asegurar "mayor de 18" desde el principio, no solo cuando completa el perfil.
+
+#### Cómo comprobar que funciona
+1. Entrar como `estudiante2@rutaeuropa.test` / `Estudiante123!` (Lucía). En **Mi perfil** se ve el teléfono con la bandera boliviana y un aviso amarillo: "Elegiste 12 semanas y marcaste que planeas trabajar…".
+2. **Editar perfil** → clic en el prefijo → aparecen 12 países con bandera. Elegir Irlanda: el botón cambia a la bandera irlandesa y +353.
+3. Cambiar las semanas a 30 → el aviso amarillo desaparece en vivo. Volver a 12 → reaparece.
+4. Poner una fecha de nacimiento de hace 17 años → "Debes ser mayor de 18 años para usar Ruta Europa.".
+5. Clic en **Cerrar sesión** → ventana "¿Cerrar sesión?". "Cancelar" no hace nada; "Sí, cerrar sesión" sale.
+6. **Registrarse** con fecha de nacimiento de hace 16 años → rechazado. Con 30 años → cuenta creada.
+7. Como Admin → **Configuración** → tarjeta "Permiso de trabajo" con 25 y el aviso "EJEMPLO – SIN VERIFICAR".
+
+**Resultado real obtenido (pruebas HTTP + navegador):**
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Perfil de Lucía: bandera, teléfono separado (+591 70000002), etiqueta nueva y aviso de semanas | ✔ |
+| 2 | Formulario: 12 países, aviso en vivo, `max` de nacimiento = hoy − 18 años | ✔ |
+| 3 | Perfil con 17 años | Rechazado: "Debes ser mayor de 18 años…" ✔ |
+| 4 | Prefijo inventado (+999) | Rechazado: "Elige el prefijo de tu país." ✔ |
+| 5 | Número con letras | Rechazado ✔ |
+| 6 | Guardar con +353 | Se ve "+353 851234567" con la bandera irlandesa ✔ |
+| 7 | Calculadora de Lucía (12 semanas) | Aviso visible ✔ |
+| 8 | 25 semanas / 24 semanas | Sin aviso / con aviso ✔ |
+| 9 | Requisito de menores en el checklist de Lucía | Ya no aparece ✔ |
+| 10 | Ventana de confirmación al salir (navegador) | Aparece, "Cancelar" la cierra ✔ |
+| 11 | Registro con 16 años | Rechazado ✔ |
+| 12 | Registro con 30 años | Cuenta creada ✔ |
+| 13 | Admin → Configuración | Campo con 25 + "EJEMPLO – SIN VERIFICAR" ✔ |
+| 14 | Student → /Admin/Settings | Acceso denegado ✔ |
+
+#### Errores encontrados y cómo se resolvieron
+- **Dos "fallos" de la prueba automática que no eran de la app:** (1) Razor escribe el "+" como `&#x2B;` en el HTML (en pantalla se ve bien); (2) un aviso de TempData "sobrevivió" porque `curl` no guardaba la cookie al leer la página. Se corrigió el script y se repitió la prueba: todo OK.
+- **El shell no aceptaba un script largo con comillas** (heredoc): se escribió el script en un archivo y se ejecutó desde ahí.
+
+#### Pendientes / deuda técnica
+- Bloques 2, 3 y 4 de la lista del equipo.
+- En `/Requirements` el Admin aún puede crear requisitos con la condición "Solo menores". Ya no aplican a nadie: se deja así por si en el futuro se aceptan menores.
+- En la BD local quedó la cuenta de prueba `adulto32507@rutaeuropa.test`, creada por las pruebas.
+
+---
+
+### Mejoras del equipo — Bloque 2: plan de viaje y documentos en uno, con revisión del asesor
+**Fecha:** 30-nov · **Origen:** corrección 5 del equipo: "Mi plan de viaje y Mis documentos deberían estar en uno solo; si cumplo con *Pasaporte vigente* que pueda subir el PDF; queda pendiente hasta que el asesor verifique o lo rechace con un mensaje".
+
+#### Objetivo
+Que cada requisito se cumpla **con una prueba**. El estudiante sube el documento (PDF, JPG o PNG) y el requisito queda **En revisión**. El asesor (Admin) lo abre y lo **aprueba** o lo **rechaza con un mensaje**. Solo los aprobados cuentan para el avance.
+
+#### Qué se hizo
+- **Un solo módulo:** "Plan de viaje y documentos" (`/Checklist`). Se quitaron el menú "Mis documentos", su CRUD y sus vistas. `/Documents` ahora **redirige** al plan para no romper enlaces viejos.
+- **Se acabó la casilla manual.** Cada requisito tiene un formulario para **subir o reemplazar** su documento y muestra su estado: 📄 Falta subir → ⏳ En revisión → ✅ Aprobado / ❌ Rechazado (con el mensaje del asesor, quién y cuándo).
+- **Revisión del asesor:** nueva pantalla **"Revisar documentos"** (`/Reviews`, solo Admin) con filtros (En revisión, Rechazados, Aprobados, Todos). Cada documento se abre en otra pestaña y se aprueba con un clic o se rechaza con un mensaje **obligatorio**. El panel Admin avisa cuántos documentos esperan revisión.
+- **Archivos seguros** (`Services/DocumentStorage.cs`): solo PDF, JPG o PNG de hasta 5 MB. Se revisa la **firma** del archivo (sus primeros bytes), no solo la extensión. Se guarda con un nombre aleatorio en `App_Data/uploads/{UserId}/`, **fuera de `wwwroot`**, y solo se puede abrir mediante un controlador que comprueba que eres el dueño (o el Admin). La carpeta está en `.gitignore`: los documentos personales nunca van al repositorio.
+- **Reglas:** se puede reemplazar el archivo mientras está En revisión o Rechazado. Un documento **aprobado ya no se puede reemplazar**: el estudiante debe hablar con el asesor. No se puede aprobar ni rechazar dos veces.
+- **Dashboard:** en lugar de "documentos por terminar" muestra rechazados por corregir, en revisión y por subir. El acceso rápido "Mis documentos" se convirtió en "Subir documentos".
+
+#### Modelo de datos
+- Nuevo enum `ReviewStatus`: `NotSubmitted = 0` (Falta subir), `Submitted = 1` (En revisión), `Approved = 2` (Aprobado), `Rejected = 3` (Rechazado).
+- `UserRequirementProgress` gana `Status`, `OriginalFileName`, `StoredFileName`, `ContentType`, `FileSizeBytes`, `UploadedAt`, `ReviewedAt`, `ReviewerName` y `ReviewNote`. `IsCompleted` se conserva para el %, pero ahora solo es `true` cuando el documento está aprobado.
+- Migración `AddDocumentReview`. Incluye un `UPDATE` que devuelve a "Falta subir" los checks que antes se marcaban **sin documento**, porque con la nueva regla no hay prueba de ellos.
+- La tabla `UserDocuments` queda **en desuso**: no se borró, para no perder datos ni complicar la migración. Se puede eliminar más adelante.
+
+#### Archivos creados/modificados
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Models/Enums/ReviewStatus.cs` | Creado | Estados del documento |
+| `Models/UserRequirementProgress.cs` | Modificado | Datos del archivo y de la revisión |
+| `Services/DocumentStorage.cs` | Creado | Validar (tipo, tamaño, firma), guardar, abrir y borrar archivos |
+| `Services/RequirementEngine.cs` | Modificado | `ChecklistSnapshot` con el progreso de cada requisito; "completado" = aprobado |
+| `Controllers/ChecklistController.cs` | Reescrito | `Upload` (subir o reemplazar) y `ViewFile` (ver el archivo propio); se quitó `Toggle` |
+| `Controllers/ReviewsController.cs` | Creado | Lista, ver archivo, aprobar y rechazar (solo Admin) |
+| `Controllers/DocumentsController.cs` | Reescrito | Solo redirige `/Documents` → `/Checklist` |
+| `Views/Checklist/Index.cshtml` | Reescrito | Plan unificado con estado, archivo, mensaje del asesor y formulario de subida |
+| `Views/Reviews/Index.cshtml` | Creado | Pantalla de revisión del asesor |
+| `Views/Shared/_ReviewStatus.cshtml` | Creado | Insignia del estado |
+| `Views/Documents/*`, `Models/ViewModels/DocumentFormViewModel.cs`, `Views/Shared/_DocumentStatus.cshtml` | Eliminados | El módulo separado ya no existe (siguen en el commit `60f205b`) |
+| `Controllers/DashboardController.cs`, `Models/ViewModels/DashboardViewModel.cs`, `Views/Dashboard/Index.cshtml` | Modificados | Contadores nuevos de documentos |
+| `Controllers/AdminController.cs`, `Models/ViewModels/AdminViewModels.cs`, `Views/Admin/Index.cshtml` | Modificados | Aviso "N documentos esperando tu revisión" |
+| `Views/Shared/_Layout.cshtml` | Modificado | Menú: "Plan de Viaje y Documentos" (estudiante) y "Revisar documentos" (Admin) |
+| `Program.cs` | Modificado | Registra `DocumentStorage` (`AddSingleton`) |
+| `wwwroot/css/site.css` | Modificado | Indicador de estado (círculo) y caja del documento |
+| `.gitignore` | Modificado | Ignora `RutaEuropa/App_Data/uploads/` |
+| `Migrations/20261201031115_AddDocumentReview.cs` | Generado + editado | Columnas nuevas + `UPDATE` de los checks sin documento |
+
+#### Comandos ejecutados
+```powershell
+dotnet build -o <scratchpad>\build                           # 0 errores, 0 advertencias
+dotnet ef migrations add AddDocumentReview --configuration Release   # Release: VS tenía la app abierta y bloqueaba bin\Debug
+dotnet ef database update --configuration Release              # en la terminal del usuario
+dotnet <scratchpad>\build\RutaEuropa.dll --urls http://localhost:5080   # versión nueva en otro puerto (VS seguía en el 5073)
+bash test_block2.sh                                            # pruebas HTTP con archivos reales y falsos
+```
+
+#### Decisiones y por qué
+- **Se reutilizó `UserRequirementProgress` en vez de crear otra tabla:** ya tenía la clave (usuario, requisito) y es justamente "el avance de este usuario en este requisito". Un requisito tiene **un** documento vigente.
+- **Fuera de `wwwroot`:** todo lo que está en `wwwroot` se puede abrir con su URL. Un pasaporte es un dato personal: solo se entrega por un controlador con `[Authorize]` que usa el UserId del claim (el estudiante) o el rol Admin.
+- **Firma del archivo:** cambiar `virus.exe` por `virus.pdf` es fácil. Por eso se mira el contenido real: un PDF empieza por `%PDF` y un PNG por `\x89PNG`.
+- **Nombre aleatorio (GUID):** evita choques entre archivos con el mismo nombre y que alguien use nombres como `../../archivo` para escribir en otra carpeta (*path traversal*).
+- **Mensaje obligatorio al rechazar:** el estudiante tiene que saber qué corregir.
+- **Un aprobado no se reemplaza:** si se pudiera, el estudiante cambiaría un documento ya verificado por otro sin revisar.
+
+#### Cómo comprobar que funciona
+1. Entrar como Lucía (`estudiante2@rutaeuropa.test` / `Estudiante123!`) → **Plan de viaje y documentos**. Ya no hay casillas: cada requisito tiene "Subir documento".
+2. En **1. Pasaporte vigente** elegir un PDF y pulsar **Subir documento** → "Quedó en revisión", ⏳ En revisión y el nombre del archivo como enlace.
+3. Probar con un `.txt` renombrado a `.pdf` → "El archivo no parece un PDF…".
+4. Cerrar sesión, entrar como Admin → aviso "1 documento esperando tu revisión" → **Revisar documentos** → abrir el PDF → **Rechazar…** con un mensaje.
+5. Volver como Lucía: se ve ❌ Rechazado con el mensaje. **Reemplazar** con otro archivo → vuelve a ⏳.
+6. Como Admin → **Aprobar**. Como Lucía: ✅ Aprobado y el progreso sube.
+
+**Resultado real obtenido (pruebas HTTP, puerto 5080):**
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Título unificado, formularios de subida, sin casillas, menú sin "Mis Documentos" | ✔ |
+| 2 | `.pdf` falso / `.exe` / archivo de 6 MB | Los tres rechazados con su mensaje ✔ |
+| 3 | PDF válido | En revisión; el dueño lo abre (200, `application/pdf`) ✔ |
+| 4 | Seguridad: Student → `/Reviews` → Denied; otro estudiante → archivo ajeno → 404; visitante → Login; `/App_Data/uploads/` por URL → 404 | ✔ |
+| 5 | Admin: aviso en el panel, documento en la lista, abre el archivo | ✔ |
+| 6 | Rechazar sin mensaje | Exige el mensaje ✔ |
+| 7 | Rechazar con mensaje | Lucía ve el rechazo y el mensaje, y el dashboard muestra "rechazado(s) por corregir" ✔ |
+| 8 | Reemplazar con PNG | Vuelve a En revisión; el archivo viejo se borra del disco ✔ |
+| 9 | Aprobar | Lucía ve "Aprobado por…" y el progreso pasa de 0 a **1 de 9** ✔ |
+| 10 | Subir sobre un aprobado | Bloqueado con mensaje ✔ |
+| 11 | Aprobar dos veces | "Ya no está pendiente" ✔ |
+| 12 | `/Documents` | Redirige a `/Checklist` ✔ |
+| 13 | Subir a un requisito que no le aplica | 404 ✔ |
+
+Al terminar se borraron los datos de prueba (el registro y el archivo de Lucía).
+
+#### Errores encontrados y cómo se resolvieron
+- **`dotnet ef migrations add` falló con "Build failed"**: Visual Studio tenía la app abierta (`RutaEuropa.exe` hijo de `VsDebugConsole.exe`) y bloqueaba `bin\Debug`. *Solución:* generar y aplicar la migración con `--configuration Release`, que compila en `bin\Release`, sin cerrar la app del usuario.
+- **Advertencia CS8602** (posible nulo) en la vista del checklist: se agregó la comprobación `progress != null`.
+- **Un archivo pequeño se veía como "0 KB"**: ahora se redondea hacia arriba (mínimo 1 KB).
+
+#### Pendientes / deuda técnica
+- **Importante para probar en Visual Studio:** la app que estaba abierta en VS es la versión ANTERIOR. Hay que detenerla (■) y volver a pulsar la flecha verde.
+- Tabla `UserDocuments` en desuso (se puede eliminar en una migración futura).
+- El estudiante todavía no recibe un aviso cuando el asesor revisa su documento: llega con las **notificaciones** del bloque 3.
+
+---
+
+### Mejoras del equipo — Bloque 3: chat con el asesor y notificaciones
+**Fecha:** 30-nov → 1-dic · **Origen:** propuestas del equipo "chat interno en vivo con el asesor" (prioridad ⭐) y "notificaciones para el estudiante".
+
+#### Objetivo
+Que el estudiante pueda **conversar con el asesor** dentro de la app, con mensajes que aparecen solos sin recargar, y que reciba **avisos** (campanita 🔔) cuando pase algo importante: el asesor le respondió, aprobó o rechazó un documento, o eligió pocas semanas queriendo trabajar.
+
+#### Qué se hizo
+- **Chat del estudiante** (`/Chat`, menú "Chat con mi Asesor"): una conversación por estudiante. Sus mensajes aparecen a la derecha (azul) y los del asesor a la izquierda. Enter envía y Shift+Enter hace un salto de línea. Hay un enlace al formulario de contacto del Sprint 6 ("¿Prefieres que te llamen?").
+- **Bandeja del asesor** (`/Chat/Inbox`, menú Admin "Chat con estudiantes"): una fila por estudiante con el último mensaje y el contador de **sin leer**; las conversaciones con mensajes nuevos van primero. Se arma con LINQ `GroupBy` (como los reportes de clase). También se puede **iniciar** un chat con cualquier estudiante activo.
+- **"En vivo" sin librerías (sondeo o *polling*):** la página pregunta cada 5 segundos a `/Chat/Poll?afterId=N` si hay mensajes con id mayor que el último mostrado. El servidor responde en **JSON** y el JavaScript agrega las burbujas usando `textContent`, nunca HTML.
+- **Leído / sin leer:** al abrir la conversación (o cuando llegan mensajes por el sondeo) se marcan como leídos los mensajes del otro (`ReadAt`).
+- **Notificaciones** (campanita en la barra superior para todos y página "Mis avisos"): contador de no leídos, los últimos 5 en un menú desplegable, "Marcar todos como leídos", y cada aviso lleva a su página. Se crean automáticamente cuando:
+  - el asesor **responde** en el chat (`AddOnce`: varias respuestas seguidas generan un solo aviso mientras no lo lea);
+  - el asesor **aprueba** o **rechaza** un documento (el rechazo incluye el motivo);
+  - el estudiante guarda su perfil con **pocas semanas** queriendo trabajar.
+- **Panel Admin:** aviso "Tienes N mensaje(s) de estudiantes sin leer". El botón de ayuda del dashboard del estudiante ahora abre el chat.
+- **Seeder:** una conversación de EJEMPLO del estudiante demo (pregunta y respuesta) y su aviso, para la presentación.
+
+#### Modelo de datos
+| Entidad (tabla) | Campos | Relaciones | Al borrar |
+|---|---|---|---|
+| `AdvisorMessage` (AdvisorMessages) | AdvisorMessageId, StudentUserId, SenderUserId, IsFromAdvisor, Body (≤2000), SentAt, ReadAt? | N–1 User (dueño de la conversación) · N–1 User (remitente) | Cascade desde el estudiante · **NoAction** desde el remitente |
+| `Notification` (Notifications) | NotificationId, UserId, Message (≤300), Url?, Kind, CreatedAt, IsRead | N–1 User | Cascade desde User |
+
+Índices: `(StudentUserId, AdvisorMessageId)` para cargar rápido una conversación en orden y `(UserId, IsRead)` para contar avisos no leídos. Migración: `AddChatAndNotifications`.
+
+#### Archivos creados/modificados
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Models/AdvisorMessage.cs`, `Models/Notification.cs` | Creados | Mensajes del chat y avisos |
+| `Data/AppDbContext.cs` | Modificado | 2 DbSet + Fluent API (Cascade/NoAction, índices) |
+| `Models/ViewModels/ChatViewModels.cs` | Creado | Conversación, mensaje (JSON) y bandeja |
+| `Controllers/ChatController.cs` | Creado | Index/Send (estudiante), Inbox/Conversation/Reply (Admin), Poll (ambos) |
+| `Controllers/NotificationsController.cs` | Creado | Lista, abrir (marca como leído) y marcar todos |
+| `ViewComponents/NotificationBellViewComponent.cs` | Creado | Campanita con contador para el layout |
+| `Services/Notifier.cs` | Creado | `Add` / `AddOnce` para crear avisos dentro del mismo guardado |
+| `Views/Chat/Conversation.cshtml`, `Inbox.cshtml` | Creados | Pantallas del chat (con el JavaScript de sondeo) |
+| `Views/Notifications/Index.cshtml`, `Views/Shared/Components/NotificationBell/Default.cshtml` | Creados | Página de avisos y menú de la campanita |
+| `Controllers/ReviewsController.cs`, `ProfileController.cs` | Modificados | Crean avisos (aprobado/rechazado, semanas) |
+| `Controllers/AdminController.cs`, `Models/ViewModels/AdminViewModels.cs`, `Views/Admin/Index.cshtml` | Modificados | Contador de mensajes sin leer |
+| `Views/Shared/_Layout.cshtml` | Modificado | Campanita; menús "Chat con mi Asesor", "Avisos" y "Chat con estudiantes" |
+| `Views/Dashboard/Index.cshtml` | Modificado | "Chatear con mi asesor" |
+| `Data/DbSeeder.cs` | Modificado | Conversación y aviso de ejemplo |
+| `wwwroot/css/site.css` | Modificado | Burbujas del chat y campanita |
+| `Migrations/20261201035415_AddChatAndNotifications.cs` | Generado | Tablas e índices nuevos |
+
+#### Comandos ejecutados
+```powershell
+dotnet build -o <scratchpad>\build                               # 0 errores, 0 advertencias
+dotnet ef migrations add AddChatAndNotifications --configuration Release
+dotnet ef database update --configuration Release                  # en la terminal del usuario (VS tenía la app abierta)
+dotnet <scratchpad>\build\RutaEuropa.dll --urls http://localhost:5080
+bash test_block3.sh                                                # pruebas HTTP + navegador
+```
+
+#### Decisiones y por qué
+- **Sondeo cada 5 s en vez de SignalR:** SignalR (WebSockets) viene en el servidor, pero el cliente es una librería JavaScript externa, y la regla del proyecto es "sin librerías JS". El sondeo se explica en 5 líneas y para un chat con un asesor es suficiente. Lo malo: hace una petición cada 5 s por pestaña abierta, y por eso solo pide los mensajes **nuevos** (`afterId`).
+- **Una conversación por estudiante** (no tickets): es lo más simple para el estudiante: "mi chat con la agencia".
+- **El Admin es el asesor:** no se creó un rol nuevo (decisión aprobada).
+- **El estudiante solo puede leer SU chat:** en `Poll` el parámetro `studentUserId` se **ignora** si no eres Admin y se usa el id del claim.
+- **`textContent` en el JavaScript:** si alguien escribe `<script>`, se muestra como texto y no se ejecuta (se evita XSS). Razor también escapa el HTML al dibujar la página.
+- **Avisos guardados junto con el cambio:** `Notifier.Add` no llama a `SaveChanges`; el aviso se guarda en la misma operación que la aprobación o la respuesta. Si una falla, no queda la otra a medias.
+- **NoAction en el remitente:** SQL Server no permite dos caminos de borrado en cascada hacia la misma tabla (`Users`). Como los usuarios nunca se borran (se desactivan), no hay problema.
+
+#### Cómo comprobar que funciona
+1. Entrar como `estudiante@rutaeuropa.test` / `Estudiante123!` → la campanita muestra **1** ("Tu asesor te respondió en el chat.") → clic → lleva al **Chat** con la conversación de ejemplo.
+2. Escribir "¿Cuándo empiezan las clases?" y pulsar Enter → aparece a la derecha.
+3. En **otra ventana o en modo incógnito**, entrar como Admin → el panel avisa "1 mensaje sin leer" → **Chat con estudiantes** → abrir la conversación → responder.
+4. Volver a la ventana del estudiante **sin recargar**: en menos de 5 segundos aparece la respuesta. La campanita muestra el aviso al cambiar de página.
+5. Como Admin, rechazar un documento en **Revisar documentos** → el estudiante recibe el aviso con el motivo.
+
+**Resultado real obtenido:**
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Chat del estudiante con la conversación de ejemplo, campanita con 1 aviso | ✔ |
+| 2 | Mensaje con `<script>` | Se muestra como texto (escapado) ✔ |
+| 3 | Mensaje vacío | "Escribe un mensaje antes de enviarlo." ✔ |
+| 4 | Seguridad: Student → `/Chat/Inbox` y `/Chat/Conversation/4` → Denied; otro estudiante → `Poll` del chat ajeno → solo recibe el suyo (`[]`); visitante → Login; aviso de otro usuario → 404; Admin → `/Chat` de estudiante → Denied | ✔ |
+| 5 | Admin: aviso de sin leer, bandeja con contador 1, puede iniciar conversación | ✔ |
+| 6 | Abrir la conversación marca como leído (el contador desaparece) | ✔ |
+| 7 | `Poll?afterId=3` devuelve solo las respuestas nuevas | ✔ |
+| 8 | Dos respuestas seguidas → **un** aviso no leído (comprobado en la BD) | ✔ |
+| 9 | Rechazo de documento → aviso con el motivo | ✔ |
+| 10 | **Navegador:** mensaje con tildes ("Sí, ¿cuándo… Dublín?") se guarda bien; respuesta del asesor enviada desde otra sesión aparece sola en ~5 s sin recargar; menú de la campanita | ✔ |
+
+Al terminar se borraron los mensajes, avisos y documentos de prueba (quedan la conversación y el aviso de ejemplo).
+
+#### Errores encontrados y cómo se resolvieron
+- **La página quedaba "corrida" hacia abajo con un espacio en blanco** al abrir el chat: `scrollIntoView()` y el ancla `#chat-end` desplazaban toda la página, no solo la caja de mensajes. *Solución:* bajar solo la caja (`box.scrollTop = box.scrollHeight`) y quitar el ancla de las redirecciones.
+- **"S%ED" en lugar de "Sí" en las pruebas automáticas:** `curl` desde Git Bash enviaba las tildes en otra codificación (Latin-1). No es un error de la app: desde el navegador se guardan bien (comprobado). Esos mensajes de prueba se borraron.
+- **La prueba contaba 2 avisos "Tu asesor te respondió"**, pero en la BD había **uno**: el texto aparecía dos veces en la página (en la campanita y en la lista).
+
+#### Pendientes / deuda técnica
+- El sondeo de 5 s solo actualiza el chat abierto; el número de la campanita se actualiza al cambiar de página.
+- No hay avisos por correo (fuera de alcance).
+- Bloque 4 (auditoría) y luego el Sprint 7 (pruebas funcionales).
 
 ---
 

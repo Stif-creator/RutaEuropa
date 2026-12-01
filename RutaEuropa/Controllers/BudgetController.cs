@@ -266,6 +266,15 @@ namespace RutaEuropa.Controllers
             model.OptionalCostItems = costItems.Where(c => !c.IsMandatory).ToList();
 
             model.EurToBobRate = await GetEurToBobRateAsync();
+
+            // Aviso si el estudiante quiere trabajar pero calcula con menos semanas que el mínimo.
+            bool plansToWork = await _context.StudentProfiles.AsNoTracking()
+                .Where(p => p.UserId == CurrentUserId)
+                .Select(p => p.PlansToWork)
+                .FirstOrDefaultAsync();
+            int minWeeks = await WorkPermissionRule.GetMinWeeksAsync(_context);
+            if (WorkPermissionRule.IsBelowMinimum(plansToWork, model.Weeks, minWeeks))
+                ViewBag.WorkWarning = WorkPermissionRule.WarningText(model.Weeks!.Value, minWeeks);
         }
 
         // Tipo de cambio opcional. Si el Admin no lo cargó (o es inválido), devuelve null y no se muestra.

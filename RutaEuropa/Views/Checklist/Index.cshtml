@@ -3,7 +3,7 @@
 @using RutaEuropa.Models.ViewModels
 @using RutaEuropa.Services
 @{
-    ViewData["Title"] = "Mi plan de viaje";
+    ViewData["Title"] = "Plan de viaje y documentos";
     string tab = (string)ViewBag.Tab;
     int total = Model.Percent();
     var stages = new[]
@@ -11,16 +11,14 @@
         (Key: "pre", Stage: RequirementStage.PreTravel, Title: "Antes del viaje", Icon: "plane"),
         (Key: "post", Stage: RequirementStage.PostArrival, Title: "Después de llegar", Icon: "map-pin")
     };
+    string Size(long? bytes) => bytes == null ? "" : bytes < 1024 * 1024 ? $"{Math.Max(1, Math.Ceiling(bytes.Value / 1024.0)):0} KB" : $"{bytes / (1024.0 * 1024):0.0} MB";
 }
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Mi plan de viaje</h1>
-        <p class="page-subtitle">Los requisitos que te corresponden según tu perfil, en orden.</p>
+        <h1 class="page-title">Mi plan de viaje y documentos</h1>
+        <p class="page-subtitle">Sube el documento de cada requisito. El asesor lo revisa y lo aprueba o te dice qué corregir.</p>
     </div>
-    <a asp-controller="Documents" asp-action="Index" class="btn btn-outline-primary">
-        <partial name="_Icon" model='"file"' /> Mis documentos
-    </a>
 </div>
 
 <div class="alert alert-warning small">
@@ -28,12 +26,13 @@
     Ruta Europa no garantiza resultados migratorios.
 </div>
 
-@if (Model.Profile?.BirthDate == null)
-{
-    <div class="alert alert-info small">
-        ℹ Completa tu <a asp-controller="Profile" asp-action="Edit">fecha de nacimiento</a> para saber si te aplican requisitos para menores de edad.
-    </div>
-}
+@* ---------- Cómo funciona ---------- *@
+<div class="re-card mb-3 small">
+    <strong>¿Cómo funciona?</strong>
+    <span class="ms-1">📄 Falta subir → ⏳ <strong>En revisión</strong> (subiste el archivo) → ✅ <strong>Aprobado</strong> por el asesor,
+        o ❌ <strong>Rechazado</strong> con un mensaje para que lo corrijas y lo vuelvas a subir.</span>
+    <div class="text-muted mt-1">Archivos permitidos: PDF, JPG o PNG de hasta 5 MB. Solo cuentan para tu avance los requisitos aprobados.</div>
+</div>
 
 @* ---------- Progreso ---------- *@
 <div class="row g-3 mb-4">
@@ -42,7 +41,11 @@
             <partial name="_ProgressRing" model="total" />
             <div>
                 <div class="fw-semibold">Progreso global</div>
-                <div class="small text-muted">@Model.CompletedCount() de @Model.TotalCount() requisitos</div>
+                <div class="small text-muted">@Model.CompletedCount() de @Model.TotalCount() aprobados</div>
+                <div class="small mt-1">
+                    <span class="me-2">⏳ @Model.CountByStatus(ReviewStatus.Submitted) en revisión</span>
+                    <span>❌ @Model.CountByStatus(ReviewStatus.Rejected) rechazados</span>
+                </div>
             </div>
         </div>
     </div>
@@ -58,7 +61,7 @@
                 <div class="progress" role="progressbar" aria-label="@s.Title" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar bg-success" style="width: @pct%"></div>
                 </div>
-                <div class="small text-muted mt-1">@pct%</div>
+                <div class="small text-muted mt-1">@pct% aprobado</div>
             </div>
         </div>
     }
@@ -89,24 +92,34 @@
             }
             @foreach (var r in items)
             {
-                bool done = Model.CompletedIds.Contains(r.RequirementId);
+                var progress = Model.ProgressOf(r.RequirementId);
+                var status = Model.StatusOf(r.RequirementId);
+                bool hasFile = !string.IsNullOrEmpty(progress?.StoredFileName);
                 string? reason = RequirementEngine.Reason(r.Condition);
-                <div class="checklist-item @(done ? "is-done" : "")" id="req-@r.RequirementId">
-                    @* Cada casilla es un pequeño formulario POST (con token). Al marcarla se envía sola. *@
-                    <form asp-action="Toggle" method="post" class="checklist-check">
-                        <input type="hidden" name="requirementId" value="@r.RequirementId" />
-                        <input type="hidden" name="tab" value="@s.Key" />
-                        <input type="hidden" name="completed" value="@(done ? "false" : "true")" />
-                        <button type="submit" class="check-btn" aria-pressed="@(done ? "true" : "false")"
-                                aria-label="@(done ? "Desmarcar" : "Marcar como completado"): @r.Title"
-                                title="@(done ? "Desmarcar" : "Marcar como completado")">
-                            @if (done)
-                            {
-                                <partial name="_Icon" model='"check"' />
-                            }
-                        </button>
-                    </form>
-                    <div class="flex-grow-1">
+                string statusClass = status switch
+                {
+                    ReviewStatus.Approved => "is-done",
+                    ReviewStatus.Submitted => "is-review",
+                    ReviewStatus.Rejected => "is-rejected",
+                    _ => ""
+                };
+                <div class="checklist-item @statusClass" id="req-@r.RequirementId">
+                    @* Indicador de estado (ya no es una casilla: el check lo pone el asesor al aprobar) *@
+                    <div class="status-dot" aria-hidden="true">
+                        @if (status == ReviewStatus.Approved)
+                        {
+                            <partial name="_Icon" model='"check"' />
+                        }
+                        else if (status == ReviewStatus.Submitted)
+                        {
+                            <span>⏳</span>
+                        }
+                        else if (status == ReviewStatus.Rejected)
+                        {
+                            <span>✕</span>
+                        }
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="checklist-title">@r.SortOrder. @r.Title</span>
                             <span class="badge @(r.IsMandatory ? "bg-danger-subtle text-danger-emphasis" : "text-bg-light border")">@(r.IsMandatory ? "Obligatorio" : "Opcional")</span>
@@ -114,12 +127,62 @@
                             {
                                 <span class="badge bg-info-subtle text-info-emphasis">@reason</span>
                             }
+                            <partial name="_ReviewStatus" model="status" />
                         </div>
                         @if (!string.IsNullOrEmpty(r.Description))
                         {
                             <p class="small text-muted mb-1 mt-1">@r.Description</p>
                         }
                         <partial name="_VerificationBadge" model="VerificationBadgeViewModel.From(r.LastVerifiedDate, r.OfficialSource)" />
+
+                        @* ---------- Documento ---------- *@
+                        <div class="doc-box mt-2">
+                            @if (hasFile && progress != null)
+                            {
+                                <div class="small">
+                                    📎 <a asp-action="ViewFile" asp-route-id="@r.RequirementId" target="_blank" rel="noopener noreferrer">@progress.OriginalFileName</a>
+                                    <span class="text-muted">· @Size(progress.FileSizeBytes) · subido el @progress.UploadedAt?.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            }
+
+                            @if (status == ReviewStatus.Rejected && !string.IsNullOrEmpty(progress?.ReviewNote))
+                            {
+                                <div class="alert alert-danger small py-2 px-3 my-2">
+                                    <strong>El asesor rechazó este documento:</strong> @progress.ReviewNote
+                                    <div class="text-muted">@progress.ReviewerName · @progress.ReviewedAt?.ToString("dd/MM/yyyy HH:mm")</div>
+                                </div>
+                            }
+                            else if (status == ReviewStatus.Approved)
+                            {
+                                <div class="small text-success mt-1">
+                                    ✔ Aprobado por @progress?.ReviewerName el @progress?.ReviewedAt?.ToString("dd/MM/yyyy")
+                                    @if (!string.IsNullOrEmpty(progress?.ReviewNote))
+                                    {
+                                        <span class="text-muted">· "@progress.ReviewNote"</span>
+                                    }
+                                </div>
+                            }
+                            else if (status == ReviewStatus.Submitted)
+                            {
+                                <div class="small text-muted mt-1">Esperando la revisión del asesor. Puedes reemplazar el archivo si te equivocaste.</div>
+                            }
+
+                            @if (status != ReviewStatus.Approved)
+                            {
+                                @* enctype="multipart/form-data" es obligatorio para enviar archivos en un formulario *@
+                                <form asp-action="Upload" method="post" enctype="multipart/form-data" class="upload-form mt-2">
+                                    <input type="hidden" name="requirementId" value="@r.RequirementId" />
+                                    <input type="hidden" name="tab" value="@s.Key" />
+                                    <div class="input-group input-group-sm">
+                                        <input type="file" name="file" class="form-control" accept="@DocumentStorage.AcceptAttribute" required
+                                               aria-label="Archivo para @r.Title" />
+                                        <button type="submit" class="btn btn-primary">
+                                            @(hasFile ? "Reemplazar" : "Subir documento")
+                                        </button>
+                                    </div>
+                                </form>
+                            }
+                        </div>
                     </div>
                 </div>
             }

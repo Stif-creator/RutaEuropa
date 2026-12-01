@@ -1,5 +1,7 @@
 @model RutaEuropa.Models.StudentProfile
+@using RutaEuropa.Services
 @{
+    var country = PhoneCountries.Find(Model.PhonePrefix);
     ViewData["Title"] = "Mi perfil";
     int percent = (int)ViewBag.Percent;
     string Show(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
@@ -27,11 +29,25 @@
     </div>
 </div>
 
+@if (ViewBag.WorkWarning != null)
+{
+    <div class="alert alert-warning" role="alert">⚠ @ViewBag.WorkWarning</div>
+}
+
 <div class="card shadow-sm">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-4">Teléfono</dt>
-            <dd class="col-sm-8">@Show(Model.Phone)</dd>
+            <dd class="col-sm-8">
+                @if (country != null && !string.IsNullOrWhiteSpace(Model.Phone))
+                {
+                    <span class="d-inline-flex align-items-center gap-2"><partial name="_Flag" model="country.Iso" /> @country.Prefix @Model.Phone</span>
+                }
+                else
+                {
+                    @Show(Model.Phone)
+                }
+            </dd>
 
             <dt class="col-sm-4">Fecha de nacimiento</dt>
             <dd class="col-sm-8">@ShowDate(Model.BirthDate)</dd>
@@ -42,7 +58,7 @@
             <dt class="col-sm-4">Ocupación</dt>
             <dd class="col-sm-8">@Show(Model.Occupation)</dd>
 
-            <dt class="col-sm-4">Fecha deseada de inicio</dt>
+            <dt class="col-sm-4">Inicio del curso en Irlanda</dt>
             <dd class="col-sm-8">@ShowDate(Model.DesiredStartDate)</dd>
 
             <dt class="col-sm-4">Semanas de curso</dt>

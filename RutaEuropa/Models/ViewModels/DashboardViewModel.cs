@@ -13,9 +13,10 @@ namespace RutaEuropa.Models.ViewModels
         public int ChecklistCompleted { get; set; }
         public int ChecklistTotal { get; set; }
 
-        // Documentos
-        public int DocumentsPending { get; set; }
-        public int DocumentsTotal { get; set; }
+        // Documentos de los requisitos (se suben en "Plan de viaje y documentos")
+        public int DocumentsToUpload { get; set; }   // falta subir
+        public int DocumentsInReview { get; set; }   // esperando al asesor
+        public int DocumentsRejected { get; set; }   // hay que corregir y volver a subir
 
         // Solicitudes al asesor
         public int AdvisorRequestsTotal { get; set; }

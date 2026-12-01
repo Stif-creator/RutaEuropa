@@ -1,6 +1,11 @@
 @model RutaEuropa.Models.ViewModels.ProfileViewModel
+@using RutaEuropa.Services
 @{
     ViewData["Title"] = "Editar perfil";
+    var currentCountry = PhoneCountries.Find(Model.PhonePrefix) ?? PhoneCountries.Find(PhoneCountries.DefaultPrefix)!;
+    // Fecha máxima permitida para nacer (hoy - 18 años): el calendario no deja elegir una posterior.
+    string maxBirthDate = DateTime.Today.AddYears(-RutaEuropa.Models.ViewModels.ProfileViewModel.MinimumAge).ToString("yyyy-MM-dd");
+    string minStartDate = DateTime.Today.ToString("yyyy-MM-dd");
 }
 
 <h1 class="page-title mb-3">Editar mi perfil</h1>
@@ -13,12 +18,36 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label asp-for="Phone" class="form-label"></label>
-                    <input asp-for="Phone" class="form-control" autocomplete="tel" placeholder="+591 70000000" />
+                    @* Prefijo: lista desplegable con banderas (Bootstrap dropdown) + campo oculto que se envía *@
+                    <div class="input-group">
+                        <input type="hidden" asp-for="PhonePrefix" />
+                        <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button"
+                                id="prefixButton" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Elegir prefijo del país">
+                            <span id="prefixFlag"><partial name="_Flag" model="currentCountry.Iso" /></span>
+                            <span id="prefixText">@currentCountry.Prefix</span>
+                        </button>
+                        <ul class="dropdown-menu prefix-menu shadow">
+                            @foreach (var c in PhoneCountries.All)
+                            {
+                                <li>
+                                    <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-prefix="@c.Prefix">
+                                        <span class="prefix-flag"><partial name="_Flag" model="c.Iso" /></span>
+                                        <span>@c.Name</span>
+                                        <span class="ms-auto text-muted small">@c.Prefix</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                        <input asp-for="Phone" class="form-control" autocomplete="tel-national" placeholder="70000000" inputmode="numeric" />
+                    </div>
+                    <div class="form-text">Elige tu país y escribe el número sin el prefijo.</div>
+                    <span asp-validation-for="PhonePrefix" class="text-danger small d-block"></span>
                     <span asp-validation-for="Phone" class="text-danger small"></span>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="BirthDate" class="form-label"></label>
-                    <input asp-for="BirthDate" class="form-control" />
+                    <input asp-for="BirthDate" class="form-control" max="@maxBirthDate" />
+                    <div class="form-text">Debes ser mayor de 18 años.</div>
                     <span asp-validation-for="BirthDate" class="text-danger small"></span>
                 </div>
 
@@ -35,13 +64,18 @@
 
                 <div class="col-md-6">
                     <label asp-for="DesiredStartDate" class="form-label"></label>
-                    <input asp-for="DesiredStartDate" class="form-control" />
+                    <input asp-for="DesiredStartDate" class="form-control" min="@minStartDate" />
+                    <div class="form-text">Es el <strong>primer día de clases</strong> en Irlanda. Tu viaje debería ser unos días antes.</div>
                     <span asp-validation-for="DesiredStartDate" class="text-danger small"></span>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="CourseWeeks" class="form-label"></label>
                     <input asp-for="CourseWeeks" class="form-control" />
                     <div class="form-text">Entre 1 y 52. Se usará por defecto en la calculadora.</div>
+                    <div id="workWarning" class="alert alert-warning small mt-2 mb-0 d-none" role="alert" data-min-weeks="@Model.MinWeeksForWork">
+                        ⚠ Marcaste que planeas trabajar. Con menos de <strong>@Model.MinWeeksForWork semanas</strong> es posible que
+                        <strong>no</strong> obtengas permiso para trabajar en Irlanda. Este mínimo es orientativo: verifícalo en la fuente oficial.
+                    </div>
                     <span asp-validation-for="CourseWeeks" class="text-danger small"></span>
                 </div>
 
@@ -83,4 +117,29 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // 1) Prefijo: al elegir un país se guarda en el campo oculto y se copia la bandera al botón.
+        document.querySelectorAll('.prefix-menu [data-prefix]').forEach(function (item) {
+            item.addEventListener('click', function () {
+                document.getElementById('PhonePrefix').value = item.dataset.prefix;
+                document.getElementById('prefixText').textContent = item.dataset.prefix;
+                document.getElementById('prefixFlag').innerHTML = item.querySelector('.prefix-flag').innerHTML;
+            });
+        });
+
+        // 2) Aviso en vivo: planea trabajar + menos semanas que el mínimo.
+        (function () {
+            var weeks = document.getElementById('CourseWeeks');
+            var work = document.getElementById('PlansToWork');
+            var warning = document.getElementById('workWarning');
+            var min = parseInt(warning.dataset.minWeeks, 10);
+            function check() {
+                var w = parseInt(weeks.value, 10);
+                warning.classList.toggle('d-none', !(work.checked && w > 0 && w < min));
+            }
+            weeks.addEventListener('input', check);
+            work.addEventListener('change', check);
+            check();
+        })();
+    </script>
 }

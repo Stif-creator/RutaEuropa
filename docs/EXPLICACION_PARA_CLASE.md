@@ -16,6 +16,9 @@
 - [Sprint 4 — El panel del administrador](#sprint-4--el-panel-del-administrador)
 - [Sprint 5 — Mi plan de viaje, mis documentos y el nuevo diseño](#sprint-5--mi-plan-de-viaje-mis-documentos-y-el-nuevo-diseño)
 - [Sprint 6 — Todo conectado: el asesor y el recorrido completo](#sprint-6--todo-conectado-el-asesor-y-el-recorrido-completo)
+- [Mejoras del equipo — Bloque 1](#mejoras-del-equipo--bloque-1-un-perfil-más-claro-y-confirmar-antes-de-salir)
+- [Mejoras del equipo — Bloque 2](#mejoras-del-equipo--bloque-2-subir-cada-documento-y-que-el-asesor-lo-revise)
+- [Mejoras del equipo — Bloque 3](#mejoras-del-equipo--bloque-3-chatear-con-el-asesor-y-recibir-avisos)
 
 ---
 
@@ -310,6 +313,125 @@ R: En cada página que pide, el sistema comprueba en la base de datos que la cue
 
 **P3: ¿Por qué la consulta al asesor no tiene un campo "estado" en el formulario? (¿por qué así y no de otra forma?)**
 R: Porque el estado lo decide el sistema, no el estudiante. Si el formulario tuviera ese campo, alguien podría enviar su consulta ya marcada como "Atendida" (sobre-posting). Por eso el ViewModel solo trae nombre, correo, teléfono y mensaje; el servidor pone el usuario, la fecha y el estado "Nueva".
+
+
+---
+
+## Mejoras del equipo — Bloque 1: un perfil más claro y confirmar antes de salir
+
+### 1. Qué construimos
+Mejoramos el perfil: el teléfono ahora se elige con la **bandera del país**, solo pueden usar el sistema **mayores de 18 años**, la fecha de inicio tiene un nombre claro y el sistema **avisa** si alguien quiere trabajar pero eligió pocas semanas de curso. Además, antes de cerrar sesión se pide confirmación.
+
+### 2. La analogía
+Es como un **formulario de aerolínea bien hecho**: eliges tu país de una lista con banderitas en vez de escribir "+591" a mano. Si pones una fecha de nacimiento de menor, el sistema no te deja seguir. Y si eliges un vuelo que no te sirve para lo que quieres hacer, te muestra un cartel amarillo: "Ojo, con esto quizá no puedas…", pero la decisión es tuya. La ventana de "¿Cerrar sesión?" es como el "¿Seguro que quieres salir?" de un juego: evita salir por un clic sin querer.
+
+### 3. Cómo explicarlo en 1 minuto
+> "Después del Sprint 6 revisamos la app en equipo y anotamos correcciones. Primero, el teléfono: ahora se elige el prefijo de una lista con 12 países y su bandera. Las banderas son dibujos SVG nuestros, porque Windows no muestra los emojis de banderas. Segundo, Ruta Europa es solo para mayores de 18 años: la fecha de nacimiento se pide al registrarse y se valida en el servidor. Por eso desactivamos el requisito para menores, sin borrarlo. Tercero, cambiamos 'Fecha deseada de inicio' por 'Fecha en que quieres empezar tu curso', con una ayuda que explica que es el primer día de clases. Cuarto, si el estudiante quiere trabajar pero elige menos semanas que el mínimo, le mostramos un aviso. Ese mínimo **no** lo escribimos en el código como dato oficial: lo configura el administrador y está marcado 'sin verificar', con el enlace a la página oficial de inmigración. Por último, al cerrar sesión aparece una ventana de confirmación."
+
+### 4. Qué mostrar en vivo
+1. Entrar como **Lucía** (`estudiante2@rutaeuropa.test` / `Estudiante123!`) → **Mi perfil**: teléfono con la bandera boliviana y el aviso amarillo de semanas.
+2. **Editar perfil** → clic en el botón del prefijo → mostrar la lista con banderas → elegir **Irlanda**.
+3. En "Semanas de curso" escribir **30**: el aviso desaparece. Volver a **12**: reaparece (sin recargar la página).
+4. Poner una fecha de nacimiento de hace 17 años y guardar → mensaje "Debes ser mayor de 18 años".
+5. Clic en **Cerrar sesión** → aparece "¿Cerrar sesión?" → **Cancelar**.
+6. Entrar como **Admin** → **Configuración** → mostrar el "25" con el aviso **EJEMPLO – SIN VERIFICAR**.
+
+### 5. Palabras clave
+- **Prefijo telefónico** = el código del país que va antes del número (+591 Bolivia, +353 Irlanda).
+- **SVG** = un dibujo hecho con código (rectángulos, círculos); se ve nítido en cualquier tamaño.
+- **Validación en el servidor** = la comprobación que hace el programa aunque alguien se salte el formulario; la del navegador es solo una ayuda.
+- **AppSetting** = un valor de configuración guardado en la base de datos que el Admin puede cambiar sin tocar el código.
+- **Aviso vs. bloqueo** = el aviso informa y deja seguir; el bloqueo impide guardar.
+- **Ventana modal** = un cuadro que aparece encima de la página y pide una respuesta antes de continuar.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Por qué el mínimo de 25 semanas no está fijo en el código?**
+R: Porque no queremos presentar un dato migratorio como oficial sin verificarlo. Lo guardamos como configuración: el Admin lo confirma en la fuente oficial y lo cambia sin programar. En pantalla dice "sin verificar".
+
+**P2: ¿Por qué avisan en vez de impedir guardar si eligió pocas semanas?**
+R: Porque es una decisión personal del estudiante; quizá no le importa trabajar o tiene otro plan. El sistema le explica la consecuencia para que decida informado.
+
+**P3: ¿Por qué hicieron las banderas con SVG y no con emojis, que es más fácil?**
+R: Porque en Windows los emojis de banderas no se ven: aparecen como letras ("BO", "IE"). Con SVG se ven igual en cualquier computadora y no necesitamos ninguna librería ni imagen externa.
+
+
+---
+
+## Mejoras del equipo — Bloque 2: subir cada documento y que el asesor lo revise
+
+### 1. Qué construimos
+Unimos "Mi plan de viaje" y "Mis documentos" en **una sola pantalla**: cada requisito (por ejemplo, "Pasaporte vigente") tiene un botón para **subir el PDF o la foto**. Queda **en revisión** hasta que el asesor lo **aprueba** o lo **rechaza con un mensaje**, y solo los aprobados cuentan para tu avance.
+
+### 2. La analogía
+Es como entregar tareas en una **plataforma del colegio**: no basta con decir "ya la hice" (marcar una casilla). Tienes que **subir el archivo**, el profesor lo revisa y te pone ✅ o te lo devuelve con un comentario ("falta la portada, vuelve a enviarlo"). Y los documentos se guardan en un **archivador con llave**, no en un tablón de anuncios: solo tú y el asesor pueden verlos.
+
+### 3. Cómo explicarlo en 1 minuto
+> "Antes el estudiante marcaba un requisito como cumplido con una casilla, y nadie comprobaba si era verdad. Ahora el checklist y los documentos son una sola cosa. Cada requisito tiene su botón para subir el documento: PDF, JPG o PNG de hasta 5 MB. Al subirlo queda 'En revisión'. El administrador, que hace de asesor, tiene una pantalla 'Revisar documentos' donde abre el archivo y lo aprueba o lo rechaza; para rechazar es obligatorio escribir qué hay que corregir. El estudiante ve el mensaje, sube otro archivo y vuelve a 'En revisión'. Solo los aprobados cuentan para el porcentaje. Por seguridad, los archivos se guardan **fuera** de la carpeta pública `wwwroot`, con un nombre aleatorio, y solo se pueden abrir si eres el dueño o el administrador. Además revisamos los primeros bytes del archivo para confirmar que de verdad es un PDF o una imagen, y no un programa con la extensión cambiada."
+
+### 4. Qué mostrar en vivo
+1. Entrar como **Lucía** → **Plan de viaje y documentos**: ya no hay casillas. Mostrar el recuadro "¿Cómo funciona?".
+2. En **Pasaporte vigente** → **Subir documento** → elegir un PDF → aparece ⏳ **En revisión** con el nombre del archivo.
+3. (Opcional) Intentar subir un `.txt` renombrado a `.pdf` → "El archivo no parece un PDF…".
+4. **Cerrar sesión** → entrar como **Admin** → el panel avisa "1 documento esperando tu revisión" → **Revisar documentos** → abrir el PDF → **Rechazar…** con el mensaje "La foto no se lee".
+5. Volver como **Lucía**: ❌ **Rechazado** y el mensaje del asesor → **Reemplazar** con otro archivo.
+6. Como **Admin** → **Aprobar**. Como **Lucía**: ✅ **Aprobado** y el progreso subió.
+
+### 5. Palabras clave
+- **Subida de archivos (upload)** = enviar un archivo desde tu PC al servidor con un formulario especial (`multipart/form-data`).
+- **wwwroot** = la carpeta pública del sitio: todo lo que está ahí se puede abrir escribiendo su dirección.
+- **Fuera de wwwroot** = guardado en una carpeta privada; solo el programa decide a quién se lo muestra.
+- **Firma del archivo (magic bytes)** = los primeros bytes que dicen qué es de verdad un archivo (un PDF empieza por `%PDF`).
+- **GUID** = un código aleatorio enorme que se usa como nombre único del archivo.
+- **Flujo de aprobación** = Falta subir → En revisión → Aprobado o Rechazado.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Por qué no guardaron los PDF en la base de datos?**
+R: Se puede, pero la base crece mucho y se vuelve lenta para respaldar. Lo común es guardar el archivo en el disco y en la base solo sus datos: nombre, tipo, tamaño, fecha y estado. Así la base guarda la información y el disco guarda el archivo.
+
+**P2: ¿Qué pasa si alguien sube un virus renombrado como .pdf?**
+R: No pasa el control: revisamos los primeros bytes y, si no empiezan como un PDF, PNG o JPG real, se rechaza. Además el archivo nunca se ejecuta: solo se muestra, y únicamente al dueño y al administrador.
+
+**P3: ¿Por qué el estudiante ya no puede marcar el check él mismo? ¿No era más fácil?**
+R: Era más fácil, pero no servía: cualquiera podía marcar "pasaporte vigente" sin tenerlo. Con el documento y la revisión del asesor el avance es **real**, y si algo está mal el estudiante recibe el motivo para corregirlo.
+
+
+---
+
+## Mejoras del equipo — Bloque 3: chatear con el asesor y recibir avisos
+
+### 1. Qué construimos
+Un **chat** dentro de la app entre el estudiante y el asesor, donde los mensajes nuevos aparecen solos, y una **campanita 🔔** de avisos que te dice cuando el asesor te respondió, aprobó o rechazó un documento, o cuando conviene revisar una decisión.
+
+### 2. La analogía
+El chat es como **revisar el buzón cada 5 segundos**: la página "se asoma" al servidor y pregunta "¿llegó algo nuevo después del último mensaje que tengo?". Si llegó, lo pone en la pantalla. La campanita es como las **notificaciones del celular**: un número rojo que te dice cuántas cosas no has visto, y al tocarla te lleva a donde pasó.
+
+### 3. Cómo explicarlo en 1 minuto
+> "Agregamos un chat entre el estudiante y el asesor. Cada estudiante tiene una conversación; el asesor ve una bandeja con todas, ordenadas por las que tienen mensajes sin leer. Para que sea 'en vivo' sin usar librerías externas, la página consulta al servidor cada 5 segundos pidiendo solo los mensajes nuevos, y el servidor responde en formato JSON. Por seguridad, un estudiante solo puede leer su propia conversación: el sistema usa el id que viene en su cookie, no el que mande la página. Los mensajes se muestran como texto, así que si alguien escribe código, no se ejecuta. Además hay una campanita de avisos: cuando el asesor responde, aprueba o rechaza un documento, el estudiante ve un número rojo. Si el asesor manda varias respuestas seguidas, se crea un solo aviso para no llenar la campanita."
+
+### 4. Qué mostrar en vivo
+1. Entrar como **estudiante demo** → la campanita tiene **1** → clic → "Tu asesor te respondió en el chat." → abre el chat de ejemplo.
+2. Escribir "¿Cuándo empiezan las clases?" y pulsar **Enter**.
+3. Abrir una **ventana de incógnito**, entrar como **Admin** → el panel dice "1 mensaje sin leer" → **Chat con estudiantes** → abrir la conversación → responder.
+4. Volver a la ventana del estudiante **sin tocar nada**: en unos segundos aparece la respuesta del asesor. 🎉
+5. (Opcional) Como Admin, rechazar un documento → el estudiante ve el aviso con el motivo en la campanita.
+
+### 5. Palabras clave
+- **Sondeo (polling)** = preguntar al servidor cada cierto tiempo si hay algo nuevo.
+- **JSON** = un formato de texto para enviar datos entre el servidor y el JavaScript (`{"body": "Hola"}`).
+- **fetch** = la función de JavaScript que hace esa pregunta al servidor sin recargar la página.
+- **ViewComponent** = una "mini vista con su propio código" que se pone en el layout; así la campanita está en todas las páginas.
+- **XSS** = un ataque en el que alguien mete código en un mensaje para que se ejecute en la pantalla de otro; lo evitamos mostrando todo como texto.
+- **Leído / no leído** = guardamos la fecha en que se leyó un mensaje (`ReadAt`) para contar los pendientes.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Por qué no usaron SignalR o WebSockets, que son "tiempo real de verdad"?**
+R: El cliente de SignalR es una librería JavaScript externa, y decidimos no usar librerías JS. Con el sondeo cada 5 segundos el estudiante ve la respuesta casi al instante, y es mucho más fácil de explicar y de mantener. Si la app creciera mucho, SignalR sería la mejora natural.
+
+**P2: ¿Cómo evitan que un estudiante lea el chat de otro cambiando el número en la dirección?**
+R: Para un estudiante, el servidor ignora el número que viene en la dirección y usa siempre el id guardado en su cookie de sesión. Solo el administrador puede abrir cualquier conversación. Lo probamos: un estudiante que pide el chat de otro recibe una lista vacía.
+
+**P3: ¿Qué pasa si el asesor responde 5 veces seguidas? ¿El estudiante recibe 5 avisos?**
+R: No. Antes de crear el aviso revisamos si ya tiene uno igual sin leer; si existe, no se repite. Así la campanita no se llena de lo mismo.
 
 ---
 

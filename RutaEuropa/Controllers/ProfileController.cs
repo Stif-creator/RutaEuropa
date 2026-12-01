@@ -33,6 +33,12 @@ namespace RutaEuropa.Controllers
                 .FirstOrDefaultAsync(p => p.UserId == CurrentUserId);
 
             ViewBag.Percent = ProfileCompletion.Calculate(profile);
+
+            // Aviso: quiere trabajar pero eligió menos semanas que el mínimo configurado.
+            int minWeeks = await WorkPermissionRule.GetMinWeeksAsync(_context);
+            if (profile != null && WorkPermissionRule.IsBelowMinimum(profile.PlansToWork, profile.CourseWeeks, minWeeks))
+                ViewBag.WorkWarning = WorkPermissionRule.WarningText(profile.CourseWeeks!.Value, minWeeks);
+
             // Si aún no tiene perfil (p. ej. el Admin), mostramos uno vacío.
             return View(profile ?? new StudentProfile { UserId = CurrentUserId });
         }
@@ -47,7 +53,18 @@ namespace RutaEuropa.Controllers
             var model = new ProfileViewModel();
             if (profile != null)
             {
-                model.Phone = profile.Phone;
+                // Teléfonos guardados antes del cambio ("+591 7000...") se separan en prefijo + número.
+                if (string.IsNullOrEmpty(profile.PhonePrefix))
+                {
+                    var (prefix, number) = PhoneCountries.Split(profile.Phone);
+                    model.PhonePrefix = prefix ?? PhoneCountries.DefaultPrefix;
+                    model.Phone = number;
+                }
+                else
+                {
+                    model.PhonePrefix = profile.PhonePrefix;
+                    model.Phone = profile.Phone;
+                }
                 model.BirthDate = profile.BirthDate;
                 model.CityOfResidence = profile.CityOfResidence;
                 model.Occupation = profile.Occupation;
@@ -60,6 +77,7 @@ namespace RutaEuropa.Controllers
             }
 
             model.Courses = await BuildCourseListAsync(model.PreferredCourseId);
+            model.MinWeeksForWork = await WorkPermissionRule.GetMinWeeksAsync(_context);
             return View(model);
         }
 
@@ -77,9 +95,12 @@ namespace RutaEuropa.Controllers
                     ModelState.AddModelError(nameof(model.PreferredCourseId), "El curso elegido no está disponible.");
             }
 
+            int minWeeks = await WorkPermissionRule.GetMinWeeksAsync(_context);
+
             if (!ModelState.IsValid)
             {
                 model.Courses = await BuildCourseListAsync(model.PreferredCourseId);
+                model.MinWeeksForWork = minWeeks;
                 return View(model);
             }
 
@@ -91,7 +112,9 @@ namespace RutaEuropa.Controllers
             }
 
             // Copiamos campo por campo (nada de Update(entidad del formulario)).
-            profile.Phone = model.Phone?.Trim();
+            bool hasPhone = !string.IsNullOrWhiteSpace(model.Phone);
+            profile.PhonePrefix = hasPhone ? model.PhonePrefix : null;
+            profile.Phone = hasPhone ? model.Phone!.Trim() : null;
             profile.BirthDate = model.BirthDate;
             profile.CityOfResidence = model.CityOfResidence?.Trim();
             profile.Occupation = model.Occupation?.Trim();
@@ -102,9 +125,19 @@ namespace RutaEuropa.Controllers
             profile.PlansToWork = model.PlansToWork;
             profile.Notes = model.Notes?.Trim();
 
+            // Aviso en la campanita (una sola vez mientras no lo lea) si quiere trabajar con pocas semanas.
+            if (WorkPermissionRule.IsBelowMinimum(profile.PlansToWork, profile.CourseWeeks, minWeeks))
+                Notifier.AddOnce(_context, CurrentUserId,
+                    $"Revisa tu decisión: elegiste {profile.CourseWeeks} semanas y planeas trabajar (mínimo orientativo: {minWeeks}).",
+                    "/Profile", Notifier.KindWarning);
+
             await _context.SaveChangesAsync();
 
             TempData["Success"] = "Tu perfil se guardó correctamente.";
+
+            // Se le avisa de la decisión que está tomando (no se bloquea: es su elección).
+            if (WorkPermissionRule.IsBelowMinimum(profile.PlansToWork, profile.CourseWeeks, minWeeks))
+                TempData["Warning"] = WorkPermissionRule.WarningText(profile.CourseWeeks!.Value, minWeeks);
             return RedirectToAction(nameof(Index));
         }
 

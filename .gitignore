@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Documentos subidos por los estudiantes (datos personales: nunca al repositorio)
+RutaEuropa/App_Data/uploads/

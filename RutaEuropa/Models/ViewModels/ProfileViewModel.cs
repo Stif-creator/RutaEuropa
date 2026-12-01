@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using RutaEuropa.Services;
 
 namespace RutaEuropa.Models.ViewModels
 {
@@ -9,8 +10,13 @@ namespace RutaEuropa.Models.ViewModels
     // IValidatableObject permite validaciones que dependen de la fecha de hoy.
     public class ProfileViewModel : IValidatableObject
     {
+        public const int MinimumAge = 18;
+
+        [Display(Name = "Prefijo")]
+        public string? PhonePrefix { get; set; } = PhoneCountries.DefaultPrefix;
+
         [StringLength(20, ErrorMessage = "El teléfono no puede superar 20 caracteres.")]
-        [RegularExpression(@"^\+?[0-9 ]{7,20}$", ErrorMessage = "El teléfono solo puede tener números, espacios y un + inicial (mínimo 7 dígitos).")]
+        [RegularExpression(@"^[0-9 ]{6,20}$", ErrorMessage = "El número solo puede tener dígitos y espacios (mínimo 6), sin el prefijo.")]
         [Display(Name = "Teléfono")]
         public string? Phone { get; set; }
 
@@ -27,7 +33,7 @@ namespace RutaEuropa.Models.ViewModels
         public string? Occupation { get; set; }
 
         [DataType(DataType.Date)]
-        [Display(Name = "Fecha deseada de inicio")]
+        [Display(Name = "Fecha en que quieres empezar tu curso")]
         public DateTime? DesiredStartDate { get; set; }
 
         [Range(1, 52, ErrorMessage = "Las semanas de curso deben estar entre 1 y 52.")]
@@ -51,9 +57,17 @@ namespace RutaEuropa.Models.ViewModels
         [ValidateNever]
         public SelectList? Courses { get; set; }
 
+        // Semanas mínimas para trabajar (configurable por el Admin). Solo para mostrar el aviso.
+        [ValidateNever]
+        public int MinWeeksForWork { get; set; } = WorkPermissionRule.DefaultMinWeeks;
+
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             DateTime today = DateTime.Today;
+
+            // Si escribe un número, el prefijo debe ser uno de la lista.
+            if (!string.IsNullOrWhiteSpace(Phone) && !PhoneCountries.IsValid(PhonePrefix))
+                yield return new ValidationResult("Elige el prefijo de tu país.", new[] { nameof(PhonePrefix) });
 
             if (BirthDate.HasValue)
             {
@@ -61,12 +75,17 @@ namespace RutaEuropa.Models.ViewModels
                     yield return new ValidationResult("La fecha de nacimiento no puede ser futura.", new[] { nameof(BirthDate) });
                 else if (BirthDate.Value < today.AddYears(-100))
                     yield return new ValidationResult("La fecha de nacimiento no es razonable (más de 100 años).", new[] { nameof(BirthDate) });
-                else if (BirthDate.Value > today.AddYears(-10))
-                    yield return new ValidationResult("Debes tener al menos 10 años.", new[] { nameof(BirthDate) });
+                else if (BirthDate.Value > today.AddYears(-MinimumAge))
+                    yield return new ValidationResult("Debes ser mayor de 18 años para usar Ruta Europa.", new[] { nameof(BirthDate) });
             }
 
-            if (DesiredStartDate.HasValue && DesiredStartDate.Value > today.AddYears(5))
-                yield return new ValidationResult("La fecha deseada de inicio no puede ser dentro de más de 5 años.", new[] { nameof(DesiredStartDate) });
+            if (DesiredStartDate.HasValue)
+            {
+                if (DesiredStartDate.Value < today)
+                    yield return new ValidationResult("La fecha de inicio del curso no puede estar en el pasado.", new[] { nameof(DesiredStartDate) });
+                else if (DesiredStartDate.Value > today.AddYears(5))
+                    yield return new ValidationResult("La fecha de inicio del curso no puede ser dentro de más de 5 años.", new[] { nameof(DesiredStartDate) });
+            }
         }
     }
 }

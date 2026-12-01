@@ -7,6 +7,7 @@ using RutaEuropa.Data;
 using RutaEuropa.Models;
 using RutaEuropa.Models.Enums;
 using RutaEuropa.Models.ViewModels;
+using RutaEuropa.Services;
 
 namespace RutaEuropa.Controllers
 {
@@ -40,6 +41,8 @@ namespace RutaEuropa.Controllers
                 OfficialSources = await _context.OfficialSources.CountAsync(),
                 Students = await _context.Users.CountAsync(u => u.Rol!.RolName == "Student"),
                 NewAdvisorRequests = await _context.AdvisorRequests.CountAsync(a => a.Status == AdvisorRequestStatus.New),
+                DocumentsToReview = await _context.UserRequirementProgress.CountAsync(p => p.Status == ReviewStatus.Submitted),
+                UnreadChatMessages = await _context.AdvisorMessages.CountAsync(m => !m.IsFromAdvisor && m.ReadAt == null),
                 UnverifiedItems =
                     await _context.Courses.CountAsync(c => c.IsActive && c.LastVerifiedDate == null) +
                     await _context.CostItems.CountAsync(c => c.IsActive && c.LastVerifiedDate == null) +
@@ -54,10 +57,13 @@ namespace RutaEuropa.Controllers
         public async Task<IActionResult> Settings()
         {
             var setting = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == EurToBobKey);
+            var minWeeks = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == WorkPermissionRule.Key);
             return View(new SettingsViewModel
             {
                 EurToBobRate = await GetRateAsync(),
-                UpdatedAt = setting?.UpdatedAt
+                UpdatedAt = setting?.UpdatedAt,
+                MinWeeksForWorkPermission = await WorkPermissionRule.GetMinWeeksAsync(_context),
+                MinWeeksUpdatedAt = minWeeks?.UpdatedAt
             });
         }
 
@@ -78,9 +84,24 @@ namespace RutaEuropa.Controllers
             // Se guarda como texto con punto decimal (InvariantCulture), igual en cualquier PC.
             setting.Value = model.EurToBobRate!.Value.ToString(CultureInfo.InvariantCulture);
             setting.UpdatedAt = DateTime.Now;
+
+            // Semanas mínimas para poder trabajar (se usa en el perfil y la calculadora).
+            var minWeeks = await _context.AppSettings.FirstOrDefaultAsync(s => s.Key == WorkPermissionRule.Key);
+            if (minWeeks == null)
+            {
+                minWeeks = new AppSetting { Key = WorkPermissionRule.Key };
+                _context.AppSettings.Add(minWeeks);
+            }
+            string newWeeks = model.MinWeeksForWorkPermission!.Value.ToString(CultureInfo.InvariantCulture);
+            if (minWeeks.Value != newWeeks)
+            {
+                minWeeks.Value = newWeeks;
+                minWeeks.UpdatedAt = DateTime.Now;
+            }
+
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Tipo de cambio actualizado. La calculadora ya muestra el equivalente en Bs.";
+            TempData["Success"] = "Configuración guardada. La calculadora y el perfil ya usan los nuevos valores.";
             return RedirectToAction(nameof(Settings));
         }
 

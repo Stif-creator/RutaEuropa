@@ -26,6 +26,13 @@
                     </div>
 
                     <div class="mb-3">
+                        <label asp-for="BirthDate" class="form-label"></label>
+                        <input asp-for="BirthDate" class="form-control" max="@DateTime.Today.AddYears(-18).ToString("yyyy-MM-dd")" />
+                        <div class="form-text">Ruta Europa es solo para mayores de 18 años.</div>
+                        <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
                         <label asp-for="Password" class="form-label"></label>
                         <input asp-for="Password" class="form-control" autocomplete="new-password" />
                         <div class="form-text">Mínimo 8 caracteres, con al menos una letra y un número.</div>

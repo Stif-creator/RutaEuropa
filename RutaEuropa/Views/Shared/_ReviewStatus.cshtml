@@ -1,0 +1,18 @@
+@model RutaEuropa.Models.Enums.ReviewStatus
+@using RutaEuropa.Models.Enums
+@* Insignia del estado de un documento: Falta subir / En revisión / Aprobado / Rechazado *@
+@switch (Model)
+{
+    case ReviewStatus.Approved:
+        <span class="badge bg-success-subtle text-success-emphasis">✅ Aprobado</span>
+        break;
+    case ReviewStatus.Submitted:
+        <span class="badge bg-warning-subtle text-warning-emphasis">⏳ En revisión</span>
+        break;
+    case ReviewStatus.Rejected:
+        <span class="badge bg-danger-subtle text-danger-emphasis">❌ Rechazado</span>
+        break;
+    default:
+        <span class="badge text-bg-light border">📄 Falta subir</span>
+        break;
+}

@@ -17,6 +17,12 @@ namespace RutaEuropa.Models.ViewModels
         public int Students { get; set; }
         public int NewAdvisorRequests { get; set; }
 
+        // Documentos subidos por estudiantes que esperan la revisión del asesor.
+        public int DocumentsToReview { get; set; }
+
+        // Mensajes de estudiantes en el chat que el asesor aún no leyó.
+        public int UnreadChatMessages { get; set; }
+
         // Cuántos datos del catálogo siguen "⚠ Sin verificar".
         public int UnverifiedItems { get; set; }
         public decimal? EurToBobRate { get; set; }
@@ -30,7 +36,13 @@ namespace RutaEuropa.Models.ViewModels
         [Display(Name = "1 EUR equivale a (Bs.)")]
         public decimal? EurToBobRate { get; set; }
 
+        [Required(ErrorMessage = "Indica las semanas mínimas.")]
+        [Range(1, 52, ErrorMessage = "Las semanas mínimas deben estar entre 1 y 52.")]
+        [Display(Name = "Semanas mínimas de curso para poder trabajar")]
+        public int? MinWeeksForWorkPermission { get; set; }
+
         public DateTime? UpdatedAt { get; set; }
+        public DateTime? MinWeeksUpdatedAt { get; set; }
     }
 
     // Fila de la lista de usuarios (solo lectura, sin el hash de la contraseña).

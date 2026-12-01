@@ -1,0 +1,35 @@
+@model List<RutaEuropa.Models.Notification>
+@{
+    int unread = (int)ViewBag.Unread;
+    string Icon(string kind) => kind switch { "check" => "✅", "x" => "❌", "message" => "💬", "warning" => "⚠", _ => "🔔" };
+}
+<div class="dropdown">
+    <button class="btn btn-icon position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="Avisos@(unread > 0 ? $" ({unread} sin leer)" : "")">
+        <span aria-hidden="true" class="bell">🔔</span>
+        @if (unread > 0)
+        {
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@(unread > 9 ? "9+" : unread.ToString())</span>
+        }
+    </button>
+    <div class="dropdown-menu dropdown-menu-end shadow-sm notif-menu">
+        <div class="dropdown-header d-flex justify-content-between">
+            <span>Avisos</span>
+            @if (unread > 0) { <span class="text-danger">@unread sin leer</span> }
+        </div>
+        @if (!Model.Any())
+        {
+            <div class="dropdown-item-text small text-muted">No tienes avisos todavía.</div>
+        }
+        @foreach (var n in Model)
+        {
+            <a class="dropdown-item notif-item @(n.IsRead ? "" : "unread")" asp-controller="Notifications" asp-action="Open" asp-route-id="@n.NotificationId">
+                <span class="me-1">@Icon(n.Kind)</span>
+                <span class="notif-text">@n.Message</span>
+                <span class="d-block small text-muted">@n.CreatedAt.ToString("dd/MM HH:mm")</span>
+            </a>
+        }
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item small text-center" asp-controller="Notifications" asp-action="Index">Ver todos los avisos</a>
+    </div>
+</div>

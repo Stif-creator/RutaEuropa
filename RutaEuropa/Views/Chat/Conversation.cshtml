@@ -1,0 +1,114 @@
+@model RutaEuropa.Models.ViewModels.ChatViewModel
+@{
+    ViewData["Title"] = Model.IsAdvisorView ? "Chat con " + Model.StudentName : "Chat con mi asesor";
+    string pollUrl = Url.Action("Poll", "Chat", new { studentUserId = Model.StudentUserId })!;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        @if (Model.IsAdvisorView)
+        {
+            <p class="page-subtitle">@Model.StudentEmail · los mensajes nuevos aparecen solos cada 5 segundos.</p>
+        }
+        else
+        {
+            <p class="page-subtitle">Escribe tus dudas: un asesor de la agencia te responderá aquí. Los mensajes nuevos aparecen solos.</p>
+        }
+    </div>
+    @if (Model.IsAdvisorView)
+    {
+        <a asp-action="Inbox" class="btn btn-outline-primary">← Bandeja</a>
+    }
+    else
+    {
+        <a asp-controller="AdvisorRequests" asp-action="Create" class="btn btn-outline-primary">¿Prefieres que te llamen? Solicitar contacto</a>
+    }
+</div>
+
+<div class="re-card chat-card">
+    @* Lista de mensajes. El JavaScript de abajo agrega aquí los mensajes nuevos. *@
+    <div id="chatMessages" class="chat-messages" aria-live="polite" data-poll-url="@pollUrl" data-last-id="@Model.LastMessageId"
+         data-viewer-is-advisor="@(Model.IsAdvisorView ? "true" : "false")">
+        @if (!Model.Messages.Any())
+        {
+            <p id="chatEmpty" class="text-muted text-center my-4">
+                @(Model.IsAdvisorView ? "Todavía no hay mensajes con este estudiante. Escribe el primero." : "Aún no hay mensajes. ¡Escribe tu primera consulta!")
+            </p>
+        }
+        @foreach (var m in Model.Messages)
+        {
+            bool mine = m.FromAdvisor == Model.IsAdvisorView;
+            <div class="chat-bubble @(mine ? "mine" : "theirs")">
+                <div class="chat-meta">@m.SenderName · @m.SentAt</div>
+                <div class="chat-body">@m.Body</div>
+            </div>
+        }
+        <div id="chat-end"></div>
+    </div>
+
+    <form asp-action="@(Model.IsAdvisorView ? "Reply" : "Send")" method="post" class="chat-form">
+        @if (Model.IsAdvisorView)
+        {
+            <input type="hidden" name="studentUserId" value="@Model.StudentUserId" />
+        }
+        <label for="newMessage" class="visually-hidden">Mensaje</label>
+        <textarea id="newMessage" name="newMessage" class="form-control" rows="2" maxlength="2000" required
+                  placeholder="Escribe tu mensaje…"></textarea>
+        <button type="submit" class="btn btn-primary">Enviar</button>
+    </form>
+</div>
+
+<p class="small text-muted mt-2">⚠ El chat es orientativo: el asesor no garantiza resultados migratorios. No compartas contraseñas ni datos bancarios.</p>
+
+@section Scripts {
+    <script>
+        // "Tiempo real" simple (sondeo / polling): cada 5 segundos pregunta al servidor si hay
+        // mensajes con Id mayor al último que tenemos y los agrega al final. Sin librerías.
+        (function () {
+            var box = document.getElementById('chatMessages');
+            var end = document.getElementById('chat-end');
+            var lastId = parseInt(box.dataset.lastId, 10) || 0;
+            var viewerIsAdvisor = box.dataset.viewerIsAdvisor === 'true';
+            // Baja solo la caja de mensajes (no toda la página) para ver el último.
+            function toBottom() { box.scrollTop = box.scrollHeight; }
+            toBottom();
+
+            function addMessage(m) {
+                var empty = document.getElementById('chatEmpty');
+                if (empty) empty.remove();
+                var bubble = document.createElement('div');
+                bubble.className = 'chat-bubble ' + (m.fromAdvisor === viewerIsAdvisor ? 'mine' : 'theirs');
+                var meta = document.createElement('div');
+                meta.className = 'chat-meta';
+                meta.textContent = m.senderName + ' · ' + m.sentAt;      // textContent: nunca se interpreta como HTML
+                var body = document.createElement('div');
+                body.className = 'chat-body';
+                body.textContent = m.body;
+                bubble.appendChild(meta);
+                bubble.appendChild(body);
+                box.insertBefore(bubble, end);
+            }
+
+            function poll() {
+                fetch(box.dataset.pollUrl + '&afterId=' + lastId, { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (messages) {
+                        messages.forEach(function (m) { addMessage(m); lastId = Math.max(lastId, m.id); });
+                        if (messages.length) toBottom();
+                    })
+                    .catch(function () { /* sin conexión: se reintenta en el próximo ciclo */ });
+            }
+            setInterval(poll, 5000);
+
+            // Enter envía; Shift+Enter hace un salto de línea.
+            var input = document.getElementById('newMessage');
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey && input.value.trim() !== '') {
+                    e.preventDefault();
+                    input.form.submit();
+                }
+            });
+        })();
+    </script>
+}

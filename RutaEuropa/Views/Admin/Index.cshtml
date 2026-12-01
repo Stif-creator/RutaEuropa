@@ -6,6 +6,22 @@
 <h1 class="page-title mb-1">Panel administrativo</h1>
 <p class="text-muted">Bienvenido/a, <strong>@User.Identity!.Name</strong>. Desde aquí se mantiene el catálogo que usa la calculadora y el checklist.</p>
 
+@if (Model.UnreadChatMessages > 0)
+{
+    <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>💬 Tienes <strong>@Model.UnreadChatMessages</strong> mensaje(s) de estudiantes <strong>sin leer</strong> en el chat.</span>
+        <a asp-controller="Chat" asp-action="Inbox" class="btn btn-sm btn-primary">Abrir chat</a>
+    </div>
+}
+
+@if (Model.DocumentsToReview > 0)
+{
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>🛡 Hay <strong>@Model.DocumentsToReview</strong> documento(s) de estudiantes <strong>esperando tu revisión</strong>.</span>
+        <a asp-controller="Reviews" asp-action="Index" class="btn btn-sm btn-primary">Revisar ahora</a>
+    </div>
+}
+
 @if (Model.UnverifiedItems > 0)
 {
     <div class="alert alert-warning">

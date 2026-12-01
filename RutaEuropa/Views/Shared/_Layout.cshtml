@@ -17,24 +17,26 @@
         ? new List<(string Text, string Icon, string Controller, string Action, string[]? Also)>
         {
             ("Panel", "grid", "Admin", "Index", null),
+            ("Chat con estudiantes", "message", "Chat", "Inbox", new[] { "Conversation" }),
             ("Solicitudes", "headset", "AdvisorRequests", "Index", null),
+            ("Revisar documentos", "shield", "Reviews", "Index", null),
             ("Cursos", "graduation", "Courses", "Index", new[] { "*" }),
             ("Servicios", "briefcase", "AgencyServices", "Index", new[] { "*" }),
             ("Costos", "euro", "CostItems", "Index", new[] { "*" }),
             ("Requisitos", "list", "Requirements", "Index", new[] { "*" }),
             ("Fuentes oficiales", "landmark", "OfficialSources", "Index", new[] { "*" }),
-            ("Tipo de cambio", "exchange", "Admin", "Settings", null),
+            ("Configuración", "exchange", "Admin", "Settings", null),
             ("Usuarios", "users", "Admin", "Users", null)
         }
         : new List<(string Text, string Icon, string Controller, string Action, string[]? Also)>
         {
             ("Inicio", "home", "Dashboard", "Index", null),
             ("Mi Perfil", "user", "Profile", "Index", new[] { "Edit" }),
-            ("Mi Plan de Viaje", "checklist", "Checklist", "Index", null),
-            ("Mis Documentos", "file", "Documents", "Index", new[] { "*" }),
+            ("Plan de Viaje y Documentos", "checklist", "Checklist", "Index", null),
             ("Presupuesto", "calculator", "Budget", "Index", new[] { "Save" }),
             ("Mis Presupuestos", "folder", "Budget", "List", new[] { "Details" }),
-            ("Contacto", "headset", "AdvisorRequests", "Create", null)
+            ("Chat con mi Asesor", "message", "Chat", "Index", null),
+            ("Avisos", "star", "Notifications", "Index", null)
         };
 
     bool IsActive(string controller, string action, string[]? also) =>
@@ -81,13 +83,11 @@
                     </nav>
 
                     <div class="sidebar-bottom">
-                        @* Cerrar sesión es un formulario POST: el tag helper agrega el token antiforgery *@
-                        <form asp-controller="Access" asp-action="Logout" method="post">
-                            <button type="submit" class="sidebar-link w-100">
-                                <partial name="_Icon" model='"logout"' />
-                                <span>Cerrar Sesión</span>
-                            </button>
-                        </form>
+                        @* Abre la ventana de confirmación; el formulario POST real está en #logoutModal *@
+                        <button type="button" class="sidebar-link w-100" data-bs-toggle="modal" data-bs-target="#logoutModal">
+                            <partial name="_Icon" model='"logout"' />
+                            <span>Cerrar Sesión</span>
+                        </button>
                     </div>
                 </div>
             </aside>
@@ -100,7 +100,12 @@
                 </button>
                 <div class="topbar-title">@ViewData["Title"]</div>
 
-                <div class="dropdown ms-auto">
+                @* Campanita de avisos (ViewComponent: consulta los avisos del usuario logueado) *@
+                <div class="ms-auto me-2">
+                    @await Component.InvokeAsync("NotificationBell")
+                </div>
+
+                <div class="dropdown">
                     <button class="user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="avatar">@initials</span>
                         <span class="d-none d-sm-inline">@fullName</span>
@@ -114,9 +119,7 @@
                         <li><a class="dropdown-item" asp-controller="Home" asp-action="Privacy">Aviso legal</a></li>
                         <li><hr class="dropdown-divider" /></li>
                         <li>
-                            <form asp-controller="Access" asp-action="Logout" method="post">
-                                <button type="submit" class="dropdown-item">Cerrar sesión</button>
-                            </form>
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#logoutModal">Cerrar sesión</button>
                         </li>
                     </ul>
                 </div>
@@ -137,6 +140,28 @@
                     verifica siempre en fuentes oficiales. <a asp-controller="Home" asp-action="Privacy">Leer el aviso completo</a>
                 </p>
             </footer>
+        </div>
+    </div>
+
+    @* Confirmación de cierre de sesión (ventana modal de Bootstrap, sin librerías extra).
+       Cerrar sesión sigue siendo un POST con token antiforgery: el formulario está aquí dentro. *@
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="logoutModalTitle">¿Cerrar sesión?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+                </div>
+                <div class="modal-body">
+                    Vas a salir de tu cuenta. Tus datos quedan guardados y podrás volver a entrar cuando quieras.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <form asp-controller="Access" asp-action="Logout" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-primary">Sí, cerrar sesión</button>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 }

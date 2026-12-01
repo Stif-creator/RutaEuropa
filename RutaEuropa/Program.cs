@@ -42,6 +42,9 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Guardado de documentos subidos (App_Data/uploads, fuera de wwwroot). Una sola instancia para toda la app.
+builder.Services.AddSingleton<RutaEuropa.Services.DocumentStorage>();
+
 // Autenticación por cookies (como en clase, pero con rutas y expiración propias).
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

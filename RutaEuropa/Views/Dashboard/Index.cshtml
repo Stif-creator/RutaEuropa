@@ -5,7 +5,7 @@
     {
         (Title: "Mi Plan de Viaje", Text: "Consulta y sigue los pasos de tu proceso.", Icon: "plane", Color: "blue", Controller: "Checklist", Action: "Index"),
         (Title: "Calculadora de Costos", Text: "Conoce tu presupuesto completo.", Icon: "calculator", Color: "green", Controller: "Budget", Action: "Index"),
-        (Title: "Mis Documentos", Text: "Lleva el control de cada papel.", Icon: "file", Color: "purple", Controller: "Documents", Action: "Index"),
+        (Title: "Subir Documentos", Text: "Sube cada documento para que el asesor lo revise.", Icon: "file", Color: "purple", Controller: "Checklist", Action: "Index"),
         (Title: "Mis Presupuestos", Text: "Revisa y descarga tus cálculos.", Icon: "folder", Color: "orange", Controller: "Budget", Action: "List")
     };
 }
@@ -113,14 +113,14 @@
             <hr class="mt-auto" />
             <div class="d-flex align-items-center gap-2 small">
                 <span class="text-muted"><partial name="_Icon" model='"file"' /></span>
-                @if (Model.DocumentsTotal == 0)
-                {
-                    <span>Aún no registraste documentos. <a asp-controller="Documents" asp-action="Index">Empezar</a></span>
-                }
-                else
-                {
-                    <span><strong>@Model.DocumentsPending</strong> documento(s) por terminar de @Model.DocumentsTotal. <a asp-controller="Documents" asp-action="Index">Ver</a></span>
-                }
+                <span>
+                    @if (Model.DocumentsRejected > 0)
+                    {
+                        <strong class="text-danger">❌ @Model.DocumentsRejected rechazado(s) por corregir</strong><span> · </span>
+                    }
+                    ⏳ @Model.DocumentsInReview en revisión · 📄 @Model.DocumentsToUpload por subir.
+                    <a asp-controller="Checklist" asp-action="Index">Ver</a>
+                </span>
             </div>
         </div>
     </div>
@@ -147,8 +147,8 @@
                     <span>✅ Todas tus consultas (@Model.AdvisorRequestsTotal) fueron atendidas.</span>
                 }
             </p>
-            <a asp-controller="AdvisorRequests" asp-action="Create" class="btn btn-primary btn-pill">
-                <partial name="_Icon" model='"message"' /> Contactar un asesor
+            <a asp-controller="Chat" asp-action="Index" class="btn btn-primary btn-pill">
+                <partial name="_Icon" model='"message"' /> Chatear con mi asesor
             </a>
             <div class="help-art" aria-hidden="true">
                 <svg viewBox="0 0 140 140">

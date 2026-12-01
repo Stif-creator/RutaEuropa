@@ -23,9 +23,11 @@ namespace RutaEuropa.Data
         private const string AdminPassword = "Admin123!";
         private const string StudentEmail = "estudiante@rutaeuropa.test";
         private const string StudentPassword = "Estudiante123!";
-        // Segunda estudiante demo con OTRO perfil (menor de edad y con rechazo de visa previo),
-        // para mostrar en la presentación que el checklist cambia según el perfil.
+        // Segunda estudiante demo con OTRO perfil (rechazo de visa previo y planea trabajar con pocas semanas),
+        // para mostrar en la presentación que el checklist y los avisos cambian según el perfil.
+        // (Antes era menor de edad; desde la corrección "solo mayores de 18" es adulta.)
         private const string Student2Email = "estudiante2@rutaeuropa.test";
+        private const int Student2Age = 22;
 
         public static async Task SeedAsync(AppDbContext context)
         {
@@ -37,6 +39,88 @@ namespace RutaEuropa.Data
             await SeedCostItemsAsync(context);
             await SeedRequirementsAsync(context);
             await SeedDemoDataAsync(context);
+            await ApplyPolicyUpdatesAsync(context);
+            await SeedChatDemoAsync(context);
+        }
+
+        // Conversación de EJEMPLO en el chat (bloque 3), para mostrarla en la presentación.
+        // Solo se crea si todavía no existe ningún mensaje en el sistema.
+        private static async Task SeedChatDemoAsync(AppDbContext context)
+        {
+            if (await context.AdvisorMessages.AnyAsync()) return;
+
+            var student = await context.Users.FirstOrDefaultAsync(u => u.Email == StudentEmail);
+            var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == AdminEmail);
+            if (student == null || admin == null) return;
+
+            DateTime start = DateTime.Now.AddHours(-2);
+            context.AdvisorMessages.AddRange(
+                new AdvisorMessage
+                {
+                    StudentUserId = student.UserId, SenderUserId = student.UserId, IsFromAdvisor = false,
+                    Body = "EJEMPLO: Hola, ¿qué documento conviene preparar primero?",
+                    SentAt = start, ReadAt = start.AddMinutes(10)
+                },
+                new AdvisorMessage
+                {
+                    StudentUserId = student.UserId, SenderUserId = admin.UserId, IsFromAdvisor = true,
+                    Body = "EJEMPLO: ¡Hola! Empieza por el pasaporte vigente: súbelo en \"Plan de viaje y documentos\" y lo revisamos.",
+                    SentAt = start.AddMinutes(12)
+                });
+            context.Notifications.Add(new Notification
+            {
+                UserId = student.UserId,
+                Message = "Tu asesor te respondió en el chat.",
+                Url = "/Chat",
+                Kind = RutaEuropa.Services.Notifier.KindMessage,
+                CreatedAt = start.AddMinutes(12)
+            });
+            await context.SaveChangesAsync();
+        }
+
+        // Ajustes de las correcciones del equipo (30-nov) que también deben llegar a las BD
+        // que ya existían. Todo es idempotente: si ya está aplicado, no cambia nada.
+        private static async Task ApplyPolicyUpdatesAsync(AppDbContext context)
+        {
+            // 1) Solo mayores de 18: el requisito para menores ya no aplica a nadie → se desactiva (no se borra).
+            var minorRequirements = await context.Requirements
+                .Where(r => r.Condition == RequirementCondition.OnlyMinors && r.IsActive)
+                .ToListAsync();
+            foreach (var r in minorRequirements) r.IsActive = false;
+
+            // 2) La estudiante demo Lucía pasa a ser adulta y planea trabajar (para mostrar el aviso de semanas).
+            var lucia = await context.StudentProfiles
+                .FirstOrDefaultAsync(p => p.User!.Email == Student2Email);
+            if (lucia != null && lucia.BirthDate > DateTime.Today.AddYears(-18))
+            {
+                lucia.BirthDate = DateTime.Today.AddYears(-Student2Age);
+                lucia.Occupation = "Estudiante universitaria";
+                lucia.PlansToWork = true;
+            }
+
+            // 3) Teléfonos antiguos "+591 7000..." → prefijo y número por separado.
+            var oldPhones = await context.StudentProfiles
+                .Where(p => p.PhonePrefix == null && p.Phone != null && p.Phone.StartsWith("+"))
+                .ToListAsync();
+            foreach (var p in oldPhones)
+            {
+                var (prefix, number) = RutaEuropa.Services.PhoneCountries.Split(p.Phone);
+                p.PhonePrefix = prefix;
+                p.Phone = number;
+            }
+
+            // 4) Semanas mínimas para trabajar: valor de EJEMPLO – SIN VERIFICAR (el Admin lo confirma en Configuración).
+            if (!await context.AppSettings.AnyAsync(s => s.Key == RutaEuropa.Services.WorkPermissionRule.Key))
+            {
+                context.AppSettings.Add(new AppSetting
+                {
+                    Key = RutaEuropa.Services.WorkPermissionRule.Key,
+                    Value = RutaEuropa.Services.WorkPermissionRule.DefaultMinWeeks.ToString(),
+                    UpdatedAt = DateTime.Now
+                });
+            }
+
+            await context.SaveChangesAsync();
         }
 
         // Datos para la DEMOSTRACIÓN (Sprint 6). Va al final porque usa cursos ya sembrados.
@@ -55,16 +139,17 @@ namespace RutaEuropa.Data
                     RolId = studentRolId,
                     StudentProfile = new StudentProfile
                     {
-                        Phone = "+591 70000002",
-                        // Fecha relativa a HOY: siempre tendrá 16 años, aunque la demo sea otro año.
-                        BirthDate = DateTime.Today.AddYears(-16),
+                        PhonePrefix = "+591",
+                        Phone = "70000002",
+                        // Fecha relativa a HOY: siempre tendrá 22 años, aunque la demo sea otro año.
+                        BirthDate = DateTime.Today.AddYears(-Student2Age),
                         CityOfResidence = "Santa Cruz",
-                        Occupation = "Estudiante de colegio",
+                        Occupation = "Estudiante universitaria",
                         DesiredStartDate = DateTime.Today.AddMonths(6),
                         CourseWeeks = 12,
                         PreferredCourseId = intensive?.CourseId,
                         HasPreviousVisaRefusal = true,
-                        PlansToWork = false
+                        PlansToWork = true   // con 12 semanas: muestra el aviso de permiso de trabajo
                     }
                 };
                 student2.PasswordHash = hasher.HashPassword(student2, StudentPassword);
@@ -231,7 +316,7 @@ namespace RutaEuropa.Data
                 new Requirement { Title = "Carta de aceptación de la escuela", Stage = RequirementStage.PreTravel, SortOrder = 2, Condition = RequirementCondition.Always, Description = Example + "documento de la escuela que confirma la inscripción en el curso." },
                 new Requirement { Title = "Seguro médico contratado", Stage = RequirementStage.PreTravel, SortOrder = 3, Condition = RequirementCondition.Always, Description = Example + "póliza de seguro médico que cubra el periodo del curso." },
                 new Requirement { Title = "Evidencia de fondos", Stage = RequirementStage.PreTravel, SortOrder = 4, Condition = RequirementCondition.Always, Description = Example + "extractos bancarios que demuestren los fondos disponibles." },
-                new Requirement { Title = "Autorización de viaje para menores", Stage = RequirementStage.PreTravel, SortOrder = 5, Condition = RequirementCondition.OnlyMinors, Description = Example + "permiso de los padres o tutores para el viaje del menor." },
+                new Requirement { Title = "Autorización de viaje para menores", Stage = RequirementStage.PreTravel, SortOrder = 5, Condition = RequirementCondition.OnlyMinors, IsActive = false, Description = Example + "permiso de los padres o tutores para el viaje del menor." },
                 new Requirement { Title = "Explicación del rechazo de visa previo", Stage = RequirementStage.PreTravel, SortOrder = 6, Condition = RequirementCondition.OnlyIfPreviousRefusal, Description = Example + "carta que explique las circunstancias de un rechazo anterior." },
                 // ----- DESPUÉS DE LLEGAR -----
                 new Requirement { Title = "Registro migratorio de residencia", Stage = RequirementStage.PostArrival, SortOrder = 1, Condition = RequirementCondition.Always, Description = Example + "registro ante la autoridad migratoria tras la llegada." },
