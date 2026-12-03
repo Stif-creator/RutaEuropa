@@ -107,6 +107,15 @@
             var sp = document.getElementById('showPassword'); if (sp) sp.addEventListener('click', function () { show(false); });
             var sk = document.getElementById('showPasskey'); if (sk) sk.addEventListener('click', function () { show(true); });
 
+            // Sin Bluetooth no se puede usar el celular por QR: se cambia el consejo para no dejar al usuario esperando.
+            RutaWebAuthn.canUsePhone().then(function (ok) {
+                var st = document.getElementById('biometricStatus');
+                if (ok === false && st && @Json.Serialize(methodStep && Model.HasPasskey)) {
+                    st.innerHTML = '📵 Esta computadora no tiene Bluetooth, así que el QR del celular no funcionará aquí. ' +
+                        'Usa la huella o el PIN de esta PC (si la registraste en ella) o <strong>“Usar mi contraseña en su lugar”</strong>.';
+                }
+            });
+
             // Como Teams: si la cuenta tiene huella, se pide apenas se abre el paso 2.
             @if (methodStep && Model.HasPasskey && !hasErrors)
             {

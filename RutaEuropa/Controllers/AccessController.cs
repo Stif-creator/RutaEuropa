@@ -202,7 +202,7 @@ namespace RutaEuropa.Controllers
             {
                 challenge = _webAuthn.NewChallenge("login", null),
                 rpId = Request.Host.Host,
-                timeout = 60000,
+                timeout = 180000,   // 3 minutos: escanear el QR con el celular toma más tiempo
                 userVerification = "required",
                 allowCredentials = ids.Select(id => new { type = "public-key", id = Base64Url.Encode(id) })
             });

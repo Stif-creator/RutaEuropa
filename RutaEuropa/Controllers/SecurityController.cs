@@ -59,7 +59,7 @@ namespace RutaEuropa.Controllers
                 rp = new { name = "Ruta Europa", id = RpId },
                 user = new { id = Base64Url.Encode(Encoding.UTF8.GetBytes(user.UserId.ToString())), name = user.Email, displayName = user.FullName },
                 pubKeyCredParams = new[] { new { type = "public-key", alg = WebAuthnService.Es256 }, new { type = "public-key", alg = WebAuthnService.Rs256 } },
-                timeout = 60000,
+                timeout = 180000,   // 3 minutos: escanear el QR con el celular toma más tiempo
                 attestation = "none",
                 // "required": el dispositivo DEBE verificar al usuario (huella, rostro o PIN), no basta con tocar.
                 // "platform" = lector integrado de esta PC; "cross-platform" = otro dispositivo (celular por QR o llave USB).
@@ -148,7 +148,7 @@ namespace RutaEuropa.Controllers
             {
                 challenge = _webAuthn.NewChallenge("verify", CurrentUserId),
                 rpId = RpId,
-                timeout = 60000,
+                timeout = 180000,   // 3 minutos: escanear el QR con el celular toma más tiempo
                 userVerification = "required",
                 allowCredentials = ids.Select(id => new { type = "public-key", id = Base64Url.Encode(id) })
             });

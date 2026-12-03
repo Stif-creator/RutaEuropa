@@ -102,6 +102,21 @@ using (var scope = app.Services.CreateScope())
     await DbSeeder.SeedAsync(context);
 }
 
+// Túnel de desarrollo (Dev Tunnels de Visual Studio, ngrok…): para abrir la app desde el CELULAR con https.
+// El túnel avisa la dirección real (https://xxxx.devtunnels.ms) en las cabeceras X-Forwarded-*; sin esto la app
+// creería que es http://localhost y la huella (WebAuthn) rechazaría el origen. Solo en desarrollo.
+if (app.Environment.IsDevelopment())
+{
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+                         | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost
+    };
+    forwarded.KnownIPNetworks.Clear();   // el túnel corre en esta misma PC
+    forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {

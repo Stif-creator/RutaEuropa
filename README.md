@@ -40,6 +40,14 @@ dotnet run --launch-profile http
 - Abrir **http://localhost:5073**. Al arrancar, el *seeder* carga los roles, los usuarios demo y el catálogo de ejemplo (sin duplicar). En Visual Studio: abrir `RutaEuropa.slnx` y pulsar ▶ (perfil `http`); usa los mismos *user-secrets*.
 - Si `Supabase:Url`/`ServiceRoleKey` no están configurados, los documentos se guardan en el disco (`App_Data/uploads`) como respaldo.
 
+## Huella desde el celular (Dev Tunnels)
+La huella (WebAuthn) solo funciona con **https** o en `localhost`. Para usarla desde el celular:
+1. Visual Studio → flechita ▾ junto a ▶ → **Dev Tunnels → Crear un túnel…** → tipo **Persistente**, acceso **Público** (inicias sesión con tu cuenta Microsoft/GitHub). Deja el túnel marcado como activo.
+2. ▶ → copia la dirección `https://xxxx.devtunnels.ms` y ábrela en el celular (la primera vez, **Continuar** en el aviso de Microsoft).
+3. Entra con correo + contraseña → **Seguridad** → **"En este dispositivo"** → huella. Desde entonces: correo → huella.
+
+Notas: cada huella queda ligada a la dirección donde se registró (por eso túnel *persistente*). El **QR** ("Con mi celular") necesita **Bluetooth** en la PC; *Seguridad* avisa si la PC no lo tiene o si no hay Windows Hello.
+
 ## Usuarios demo (SOLO DESARROLLO)
 | Rol | Correo | Contraseña |
 |---|---|---|

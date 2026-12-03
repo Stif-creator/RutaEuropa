@@ -37,9 +37,9 @@ window.RutaWebAuthn = (function () {
     // Mensajes claros para los errores típicos del navegador.
     function friendly(error) {
         if (error && error.name === 'NotAllowedError') return 'Se canceló o se agotó el tiempo. Vuelve a intentarlo y pon tu huella cuando el sistema lo pida (o usa tu contraseña).';
-        if (error && error.name === 'NotSupportedError') return 'Este dispositivo no tiene lector de huella ni Windows Hello. Prueba la opción “Con mi celular (QR)”.';
+        if (error && error.name === 'NotSupportedError') return 'Este dispositivo no tiene lector de huella ni Windows Hello. Abre Ruta Europa en el navegador de tu celular y registra ahí tu huella.';
         if (error && error.name === 'InvalidStateError') return 'Este dispositivo ya está registrado en tu cuenta.';
-        if (error && error.name === 'SecurityError') return 'El navegador bloqueó la operación (se necesita https o localhost).';
+        if (error && error.name === 'SecurityError') return 'El navegador bloqueó la operación: la huella solo funciona con https (o en localhost). En el celular, abre la app con la dirección https del túnel.';
         return (error && error.message) || 'No se pudo completar la verificación.';
     }
 
@@ -126,8 +126,25 @@ window.RutaWebAuthn = (function () {
         });
     }
 
+    // ¿Este navegador/PC puede usar el celular por QR? El QR ("transporte híbrido") necesita BLUETOOTH en la PC:
+    // así se comprueba que el celular está cerca. Sin Bluetooth el celular se queda "conectando" para siempre.
+    // getClientCapabilities() existe en Chrome/Edge recientes; si no existe, devolvemos null (no se sabe).
+    async function canUsePhone() {
+        try {
+            if (!window.PublicKeyCredential || !PublicKeyCredential.getClientCapabilities) return null;
+            var caps = await PublicKeyCredential.getClientCapabilities();
+            return typeof caps.hybridTransport === 'boolean' ? caps.hybridTransport : null;
+        } catch (e) { return null; }
+    }
+
     return {
         supported: !!window.PublicKeyCredential,
+        canUsePhone: canUsePhone,
+        // ¿Esta PC tiene Windows Hello (huella, rostro o PIN) listo? Es una función estándar de WebAuthn.
+        canUseThisDevice: async function () {
+            try { return window.PublicKeyCredential ? await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : false; }
+            catch (e) { return null; }
+        },
         register: register,
         login: function (email) { return assert('/Access/BiometricOptions', '/Access/BiometricLogin', { email: email || null }); },
         verify: function (returnUrl) { return assert('/Security/VerifyOptions', '/Security/VerifyComplete?returnUrl=' + encodeURIComponent(returnUrl || '/'), {}); },

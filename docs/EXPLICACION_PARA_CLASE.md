@@ -657,6 +657,9 @@ R: No. El celular comprueba tu huella y solo envía una firma digital. La huella
 **P2: ¿Y si pierdo el celular?**
 R: Entras con tu contraseña ("Usar mi contraseña en su lugar") y en *Seguridad* quitas ese dispositivo y registras otro.
 
+**P (extra): ¿Por qué en nuestra PC el QR se quedaba colgado?**
+R: Porque esa PC no tiene Bluetooth. El estándar usa Bluetooth para comprobar que el celular está **cerca** de la computadora; así nadie puede usar tu huella desde otra ciudad. Ahora la app lo detecta y lo avisa. Para usar la huella del celular, abrimos la app directamente en el celular con un túnel https.
+
 **P3: ¿Por qué pedir primero el correo y no todo junto?**
 R: Porque así el sistema sabe si tienes huella y te la ofrece primero, como Teams o Google. Si no la tienes, te pide la contraseña. Para quien no tiene huella son los mismos datos, y se gana comodidad para quien sí la tiene.
 

@@ -1885,7 +1885,7 @@ Comprobar **todo el sistema en su estado final** con una matriz de pruebas funci
 - **.docx:** no se generó porque **pandoc no está instalado** (`winget install --id JohnMacFarlane.Pandoc` y luego `pandoc docs/BITACORA_DESARROLLO.md -o docs/BITACORA_DESARROLLO.docx`).
 
 #### Verificación final desde cero
-La verificación pide **borrar la base local y recrearla** (`dotnet ef database drop` → `dotnet ef database update` → `dotnet run`) para confirmar que el proyecto arranca solo con el README y el seeder. Borrar la base es irreversible para los datos locales, así que **queda pendiente de la confirmación del equipo**; el procedimiento está en el README y en el anexo C.
+La verificación pide **borrar la base local y recrearla** (`dotnet ef database drop` → `dotnet ef database update` → `dotnet run`) para confirmar que el proyecto arranca solo con el README y el seeder. Borrar la base es irreversible para los datos locales, así que quedó pendiente. **Actualización 3-dic:** quedó cubierta con la migración a Supabase: la base se creó **vacía** en la nube con `dotnet ef database update` y el seeder cargó todo al arrancar (ver "Migración a la nube").
 
 ---
 
@@ -1983,6 +1983,18 @@ dotnet run --launch-profile http --configuration Release   # el seeder cargó ro
 - Build 0/0. Lector simulado (`emu.cs`): **40/40**. A los 30 casos anteriores se suman 10 nuevos: paso 2 sin y con huella, correo inexistente igual que sin huella, correo inválido, opciones *platform* vs *cross-platform + hybrid*, contraseña mala se queda en el paso 2, invitación una sola vez y **limpieza de las huellas de prueba** (la base de Supabase es compartida).
 - Probado en el puerto 5080 porque Visual Studio tenía la app abierta en el 5073.
 - **Pendiente manual:** probar el QR con un celular real (necesita Bluetooth encendido en la PC y en el celular).
+
+#### Error encontrado en la prueba del equipo: "el QR se queda colgado"
+- **Síntoma:** al escanear el QR, el celular se quedaba "conectando" y nunca terminaba. No llegaba nada al servidor: no había huellas guardadas ni intentos rechazados en la auditoría.
+- **Causa:** la PC de desarrollo es de escritorio y **no tiene Bluetooth** (`Get-PnpDevice -Class Bluetooth` → 0 dispositivos). El estándar exige Bluetooth para el QR (transporte *hybrid*), así comprueba que el celular está cerca y evita el phishing a distancia. El navegador lo confirma con `PublicKeyCredential.getClientCapabilities()`: `hybridTransport: false`. Tampoco hay Windows Hello configurado (`isUserVerifyingPlatformAuthenticatorAvailable()` → `false`).
+- **Solución en la app:**
+  - *Seguridad* detecta las dos cosas. Desactiva el botón que no puede funcionar y explica qué hacer: configurar un PIN de Windows Hello, conectar un adaptador Bluetooth USB o abrir la app en el celular.
+  - El login cambia el consejo del QR cuando no hay Bluetooth.
+  - El tiempo de espera pasa de 60 s a 180 s (escanear un QR toma más).
+  - El botón ahora se llama "En este dispositivo", porque en el celular es su propia huella.
+- **Usar la huella del celular sin Bluetooth:** abrir Ruta Europa **en el navegador del celular** mediante un túnel https (Dev Tunnels de Visual Studio). Se agregó `UseForwardedHeaders` (solo en *Development*) para que la app reconozca la dirección https del túnel; si no, la huella rechaza el origen. Comprobado simulando las cabeceras del túnel: `rpId` = dominio del túnel; sin túnel = `localhost`. `emu.cs` sigue 40/40.
+- **Nota:** cada huella queda ligada a la dirección (dominio) en que se registró. Una huella registrada en el túnel sirve en esa misma dirección; por eso conviene un túnel **persistente** (misma URL siempre).
+
 
 ---
 

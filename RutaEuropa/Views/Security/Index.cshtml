@@ -49,11 +49,20 @@
             <input id="deviceName" class="form-control mb-2" maxlength="100" placeholder="Nombre (ej.: Mi laptop, Mi celular Samsung)" aria-label="Nombre del dispositivo" />
             <div class="row g-2">
                 <div class="col-sm-6">
-                    <button type="button" id="registerDevice" class="btn btn-primary w-100 h-100">💻 En esta computadora<br /><span class="small fw-normal">Huella, rostro o PIN de Windows Hello</span></button>
+                    <button type="button" id="registerDevice" class="btn btn-primary w-100 h-100">💻 En este dispositivo<br /><span class="small fw-normal">Huella o rostro de este celular, o Windows Hello de esta PC</span></button>
                 </div>
                 <div class="col-sm-6">
                     <button type="button" id="registerPhone" class="btn btn-outline-primary w-100 h-100">📱 Con mi celular (QR)<br /><span class="small fw-normal">Escaneas un código y pones tu huella en el celular</span></button>
                 </div>
+            </div>
+            <div id="noHello" class="alert alert-warning small mt-2 mb-0 d-none">
+                🔒 <strong>Esta computadora no tiene Windows Hello configurado.</strong> Para usar “En este dispositivo”, ve a
+                <em>Configuración de Windows → Cuentas → Opciones de inicio de sesión</em> y configura un <strong>PIN</strong> (o la huella/rostro si tu PC tiene lector). Luego recarga esta página.
+            </div>
+            <div id="noBluetooth" class="alert alert-warning small mt-2 mb-0 d-none">
+                📵 <strong>Esta computadora no tiene Bluetooth</strong>, y el código QR lo necesita para comprobar que el celular está cerca
+                (sin Bluetooth, el celular se queda “conectando”). Opciones: usa <strong>“En este dispositivo”</strong> (huella, rostro o PIN de Windows Hello),
+                conecta un adaptador Bluetooth USB, o abre Ruta Europa <strong>directamente en el navegador de tu celular</strong> y registra ahí tu huella.
             </div>
             <div id="registerStatus" class="small text-muted mt-2" aria-live="polite">
                 Con el celular: aparece un código QR → ábrelo con la cámara del teléfono (Android o iPhone, con Bluetooth encendido) → pon tu huella.
@@ -96,5 +105,18 @@
             function () { return RutaWebAuthn.register(name('Mi computadora'), 'device'); });
         RutaWebAuthn.bind(document.getElementById('registerPhone'), status,
             function () { return RutaWebAuthn.register(name('Mi celular'), 'phone'); });
+        RutaWebAuthn.canUseThisDevice().then(function (ok) {
+            if (ok === false) {
+                document.getElementById('registerDevice').disabled = true;
+                document.getElementById('noHello').classList.remove('d-none');
+            }
+        });
+        // Si el navegador confirma que NO puede usar el celular por QR (PC sin Bluetooth), se avisa en vez de quedarse colgado.
+        RutaWebAuthn.canUsePhone().then(function (ok) {
+            if (ok === false) {
+                document.getElementById('registerPhone').disabled = true;
+                document.getElementById('noBluetooth').classList.remove('d-none');
+            }
+        });
     </script>
 }
