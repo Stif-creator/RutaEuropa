@@ -220,15 +220,18 @@ namespace RutaEuropa.Data
                 context.Users.Add(admin);
             }
 
-            if (!await context.Users.AnyAsync(u => u.Email == AdvisorEmail))
+            // Equipo de 3 asesores demo con distinto turno (chat grupal). Misma contraseña de desarrollo.
+            int advisorRolId = (await context.Rols.FirstAsync(r => r.RolName == RoleAdvisor)).RolId;
+            var advisors = new[]
             {
-                int advisorRolId = (await context.Rols.FirstAsync(r => r.RolName == RoleAdvisor)).RolId;
-                var advisor = new User
-                {
-                    FullName = "Asesora Demo",
-                    Email = AdvisorEmail,
-                    RolId = advisorRolId
-                };
+                (Email: AdvisorEmail, Name: "Asesora Demo", OnDuty: true),               // turno mañana (en turno)
+                (Email: "asesor2@rutaeuropa.test", Name: "Carlos Asesor Demo", OnDuty: true),   // turno tarde (en turno)
+                (Email: "asesor3@rutaeuropa.test", Name: "Mariela Asesora Demo", OnDuty: false) // turno noche (fuera de turno)
+            };
+            foreach (var a in advisors)
+            {
+                if (await context.Users.AnyAsync(u => u.Email == a.Email)) continue;
+                var advisor = new User { FullName = a.Name, Email = a.Email, RolId = advisorRolId, IsOnDuty = a.OnDuty };
                 advisor.PasswordHash = hasher.HashPassword(advisor, AdvisorPassword);
                 context.Users.Add(advisor);
             }

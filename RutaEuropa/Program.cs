@@ -7,6 +7,12 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
 
+// PostgreSQL (Supabase): el proyecto usa DateTime.Now (hora local) en todas partes.
+// Npgsql, por defecto, exige fechas UTC para las columnas "timestamp with time zone".
+// Con este interruptor las fechas se guardan como "timestamp" (sin zona), igual que con SQL Server.
+// Tiene que ir ANTES de usar la base de datos.
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Cultura de la app: español de Bolivia (fechas dd/MM/yyyy, nombres de meses en español),
@@ -38,12 +44,26 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 
-// Registrar el DbContext con SQL Server (cadena "DefaultConnection" de appsettings.json)
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Registrar el DbContext con PostgreSQL en Supabase (antes: SQL Server LocalDB).
+// La cadena "DefaultConnection" NO está en appsettings.json (el repositorio es público):
+// cada integrante la guarda en su PC con `dotnet user-secrets` (ver README).
+string? connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Falta la cadena de conexión a Supabase. Ejecuta en la carpeta RutaEuropa: " +
+        "dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"Host=...;Port=5432;Database=postgres;Username=...;Password=...;SSL Mode=Require\" " +
+        "(los datos están en Supabase → Connect → Session pooler; ver README).");
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
-// Guardado de documentos subidos (App_Data/uploads, fuera de wwwroot). Una sola instancia para toda la app.
-builder.Services.AddSingleton<RutaEuropa.Services.DocumentStorage>();
+// Guardado de documentos subidos: Supabase Storage si está configurado; si no, el disco (App_Data/uploads).
+builder.Services.AddHttpClient<RutaEuropa.Services.DocumentStorage>();
+
+// Tipo de cambio en tiempo real: HttpClient para consultar las APIs públicas + caché en memoria.
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<RutaEuropa.Services.ExchangeRateService>();
+
+// Verificación biométrica (WebAuthn): guarda los desafíos de un solo uso en la caché en memoria.
+builder.Services.AddSingleton<RutaEuropa.Services.WebAuthnService>();
 
 // Autenticación por cookies (como en clase, pero con rutas y expiración propias).
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

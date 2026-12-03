@@ -28,6 +28,7 @@ namespace RutaEuropa.Data
         public DbSet<AdvisorMessage> AdvisorMessages { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<UserCredential> UserCredentials { get; set; }
 
         // Fluent API: reglas que no se pueden (o no conviene) expresar con Data Annotations.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -173,6 +174,15 @@ namespace RutaEuropa.Data
             // ---------- Auditoría (bloque 4) ----------
             // Sin FK a Users a propósito (el registro no debe cambiar ni borrarse). Índice por fecha para listar lo más reciente.
             modelBuilder.Entity<AuditLog>().HasIndex(a => a.CreatedAt);
+
+            // ---------- Llaves biométricas / passkeys (WebAuthn) ----------
+            // Si se borrara el usuario, se borran sus llaves. El CredentialId es único: una llave = un dueño.
+            modelBuilder.Entity<UserCredential>()
+                .HasOne(c => c.User)
+                .WithMany()
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<UserCredential>().HasIndex(c => c.CredentialId).IsUnique();
         }
     }
 }

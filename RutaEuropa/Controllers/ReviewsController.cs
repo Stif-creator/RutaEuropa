@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Filters;
 using RutaEuropa.Models.Enums;
 using RutaEuropa.Services;
 
@@ -10,6 +11,7 @@ namespace RutaEuropa.Controllers
     // Revisión de documentos: el asesor (rol Advisor) ve lo que subieron los estudiantes
     // y lo APRUEBA (cuenta como requisito cumplido) o lo RECHAZA con un mensaje.
     [Authorize(Roles = "Advisor")]
+    [RequireRecentVerification] // cambios críticos: huella en los últimos 30 minutos
     public class ReviewsController : Controller
     {
         private readonly AppDbContext _context;
@@ -50,12 +52,13 @@ namespace RutaEuropa.Controllers
         public async Task<IActionResult> ViewFile(int userId, int requirementId)
         {
             var progress = await _context.UserRequirementProgress.FindAsync(userId, requirementId);
-            string? path = _storage.GetPath(userId, progress?.StoredFileName);
-            if (progress == null || path == null)
+            // El archivo puede estar en Supabase Storage (nube) o en el disco; DocumentStorage lo resuelve.
+            byte[]? bytes = progress == null ? null : await _storage.ReadAsync(userId, progress.StoredFileName);
+            if (progress == null || bytes == null)
                 return NotFound();
 
             Response.Headers["X-Content-Type-Options"] = "nosniff";
-            return PhysicalFile(path, progress.ContentType ?? "application/octet-stream");
+            return File(bytes, progress.ContentType ?? "application/octet-stream");
         }
 
         // POST: /Reviews/Approve  → el requisito pasa a CUMPLIDO.

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Filters;
 using RutaEuropa.Models;
 using RutaEuropa.Models.ViewModels;
 using RutaEuropa.Services;
@@ -13,6 +14,7 @@ namespace RutaEuropa.Controllers
     // si un requisito está en uso (progreso del checklist o documentos de estudiantes) se DESACTIVA;
     // si nadie lo usa, se borra.
     [Authorize(Roles = "Admin")]
+    [RequireRecentVerification] // cambios críticos: huella en los últimos 30 minutos
     public class RequirementsController : Controller
     {
         private readonly AppDbContext _context;

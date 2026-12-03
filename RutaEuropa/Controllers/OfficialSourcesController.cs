@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Filters;
 using RutaEuropa.Services;
 using RutaEuropa.Models;
 
@@ -11,6 +12,7 @@ namespace RutaEuropa.Controllers
     // Diferencia: las fuentes no tienen IsActive. Si una fuente está en uso,
     // NO se puede borrar (se bloquea con un mensaje), porque los datos perderían su respaldo.
     [Authorize(Roles = "Admin")]
+    [RequireRecentVerification] // cambios críticos: huella en los últimos 30 minutos
     public class OfficialSourcesController : Controller
     {
         private readonly AppDbContext _context;

@@ -91,7 +91,7 @@ namespace RutaEuropa.Controllers
             Notifier.AddForAdvisors(_context, "Hay documentos nuevos esperando revisión.", "/Reviews", Notifier.KindWarning);
 
             await _context.SaveChangesAsync();
-            _storage.Delete(userId, oldFile);
+            await _storage.DeleteAsync(userId, oldFile);
 
             TempData["Success"] = $"Documento de \"{requirement.Title}\" enviado. Quedó en revisión: el asesor lo aprobará o te dirá qué corregir.";
             return Redirect(back);
@@ -101,12 +101,13 @@ namespace RutaEuropa.Controllers
         public async Task<IActionResult> ViewFile(int id)
         {
             var progress = await _context.UserRequirementProgress.FindAsync(CurrentUserId, id);
-            string? path = _storage.GetPath(CurrentUserId, progress?.StoredFileName);
-            if (progress == null || path == null)
+            // El archivo puede estar en Supabase Storage (nube) o en el disco; DocumentStorage lo resuelve.
+            byte[]? bytes = progress == null ? null : await _storage.ReadAsync(CurrentUserId, progress.StoredFileName);
+            if (progress == null || bytes == null)
                 return NotFound();
 
             Response.Headers["X-Content-Type-Options"] = "nosniff";
-            return PhysicalFile(path, progress.ContentType ?? "application/octet-stream");
+            return File(bytes, progress.ContentType ?? "application/octet-stream");
         }
     }
 }

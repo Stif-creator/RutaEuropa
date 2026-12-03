@@ -13,6 +13,34 @@
 <h1 class="page-title mb-1">Hola, @User.Identity!.Name 👋</h1>
 <p class="text-muted">Esto es lo que tienes pendiente para acompañar a los estudiantes.</p>
 
+@* ---------- Turno: el chat es grupal y los avisos van a quien esté en turno ---------- *@
+<div class="re-card mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3 @(Model.IAmOnDuty ? "border-success" : "")">
+    <div>
+        <div class="fw-semibold">
+            @if (Model.IAmOnDuty)
+            {
+                <span>🟢 Estás <strong>en turno</strong>: recibes los avisos de mensajes y documentos nuevos.</span>
+            }
+            else
+            {
+                <span>⚪ Estás <strong>fuera de turno</strong>: los avisos van a tus compañeros en turno.</span>
+            }
+        </div>
+        <div class="small text-muted mt-1">
+            Equipo:
+            @foreach (var t in Model.Team)
+            {
+                <span class="me-2"><span class="duty-dot @(t.IsOnDuty ? "on" : "off")"></span> @t.FullName@(t.IsMe ? " (tú)" : "")</span>
+            }
+        </div>
+    </div>
+    <form asp-action="ToggleDuty" method="post">
+        <button type="submit" class="btn @(Model.IAmOnDuty ? "btn-outline-secondary" : "btn-success")">
+            @(Model.IAmOnDuty ? "Salir de turno" : "Entrar en turno")
+        </button>
+    </form>
+</div>
+
 <div class="row g-3 mb-4">
     @foreach (var c in cards)
     {

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Filters;
 using RutaEuropa.Services;
 using RutaEuropa.Models;
 
@@ -12,6 +13,7 @@ namespace RutaEuropa.Controllers
     // Ninguna tabla los referencia (los presupuestos guardan una copia), así que se pueden borrar;
     // aun así, la opción recomendada es desactivarlos desde "Editar" para conservar el historial.
     [Authorize(Roles = "Admin")]
+    [RequireRecentVerification] // cambios críticos: huella en los últimos 30 minutos
     public class AgencyServicesController : Controller
     {
         private readonly AppDbContext _context;

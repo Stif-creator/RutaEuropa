@@ -37,13 +37,13 @@ namespace RutaEuropa.Controllers
         public async Task<IActionResult> Index()
         {
             await MarkAsReadAsync(CurrentUserId, readerIsAdvisor: false);
-            return View("Conversation", new ChatViewModel
+            return View("Conversation", await FillGroupAsync(new ChatViewModel
             {
                 StudentUserId = CurrentUserId,
                 StudentName = User.Identity!.Name ?? string.Empty,
                 IsAdvisorView = false,
                 Messages = await LoadMessagesAsync(CurrentUserId, afterId: 0)
-            });
+            }));
         }
 
         // POST: /Chat/Send  → el estudiante escribe en SU conversación (el id sale del claim).
@@ -88,9 +88,18 @@ namespace RutaEuropa.Controllers
                 {
                     StudentUserId = g.Key,
                     LastId = g.Max(m => m.AdvisorMessageId),
+                    LastAdvisorId = g.Where(m => m.IsFromAdvisor).Max(m => (int?)m.AdvisorMessageId),
                     Unread = g.Count(m => !m.IsFromAdvisor && m.ReadAt == null)
                 })
                 .ToListAsync();
+
+            // Última respuesta de un asesor en cada conversación (para mostrar "Respondido por …").
+            var advisorReplyIds = conversations.Where(c => c.LastAdvisorId.HasValue).Select(c => c.LastAdvisorId!.Value).ToList();
+            var lastReplies = await _context.AdvisorMessages
+                .AsNoTracking()
+                .Where(m => advisorReplyIds.Contains(m.AdvisorMessageId))
+                .Select(m => new { m.AdvisorMessageId, m.Sender!.FullName, m.SentAt })
+                .ToDictionaryAsync(m => m.AdvisorMessageId);
 
             var lastIds = conversations.Select(c => c.LastId).ToList();
             var lastMessages = await _context.AdvisorMessages
@@ -113,7 +122,9 @@ namespace RutaEuropa.Controllers
                             LastMessage = last.Body.Length > 90 ? last.Body[..90] + "…" : last.Body,
                             LastMessageAt = last.SentAt,
                             LastFromAdvisor = last.IsFromAdvisor,
-                            Unread = c.Unread
+                            Unread = c.Unread,
+                            LastAdvisorName = c.LastAdvisorId.HasValue ? lastReplies[c.LastAdvisorId.Value].FullName : null,
+                            LastAdvisorAt = c.LastAdvisorId.HasValue ? lastReplies[c.LastAdvisorId.Value].SentAt : null
                         };
                     })
                     .OrderByDescending(c => c.Unread > 0)
@@ -140,14 +151,14 @@ namespace RutaEuropa.Controllers
                 return NotFound();
 
             await MarkAsReadAsync(id, readerIsAdvisor: true);
-            return View(new ChatViewModel
+            return View(await FillGroupAsync(new ChatViewModel
             {
                 StudentUserId = id,
                 StudentName = student.FullName,
                 StudentEmail = student.Email,
                 IsAdvisorView = true,
                 Messages = await LoadMessagesAsync(id, afterId: 0)
-            });
+            }));
         }
 
         // POST: /Chat/Reply  → el asesor responde; el estudiante recibe un aviso en la campanita.
@@ -210,7 +221,7 @@ namespace RutaEuropa.Controllers
 
         private async Task<List<ChatMessageViewModel>> LoadMessagesAsync(int studentUserId, int afterId)
         {
-            return await _context.AdvisorMessages
+            var messages = await _context.AdvisorMessages
                 .AsNoTracking()
                 .Where(m => m.StudentUserId == studentUserId && m.AdvisorMessageId > afterId)
                 .OrderBy(m => m.AdvisorMessageId)
@@ -220,10 +231,41 @@ namespace RutaEuropa.Controllers
                     Body = m.Body,
                     FromAdvisor = m.IsFromAdvisor,
                     SenderName = m.IsFromAdvisor ? "Asesor · " + m.Sender!.FullName : m.Sender!.FullName,
-                    SentAt = m.SentAt.ToString("dd/MM/yyyy HH:mm")
+                    SentAt = m.SentAt.ToString("dd/MM/yyyy HH:mm"),
+                    SenderId = m.SenderUserId,
+                    Initials = m.Sender!.FullName      // se convierte a iniciales abajo (en C#, no en SQL)
                 })
                 .ToListAsync();
+
+            foreach (var m in messages)
+                m.Initials = MakeInitials(m.Initials);
+            return messages;
         }
+
+        // Datos del "grupo": asesores activos (con su turno) y quién respondió por última vez.
+        private async Task<ChatViewModel> FillGroupAsync(ChatViewModel model)
+        {
+            model.Advisors = (await _context.Users.AsNoTracking()
+                    .Where(u => u.IsActive && u.Rol!.RolName == DbSeeder.RoleAdvisor)
+                    .OrderByDescending(u => u.IsOnDuty).ThenBy(u => u.FullName)
+                    .Select(u => new ChatAdvisorViewModel { UserId = u.UserId, FullName = u.FullName, IsOnDuty = u.IsOnDuty })
+                    .ToListAsync())
+                .Select(a => { a.Initials = MakeInitials(a.FullName); return a; })
+                .ToList();
+
+            var last = await _context.AdvisorMessages.AsNoTracking()
+                .Where(m => m.StudentUserId == model.StudentUserId && m.IsFromAdvisor)
+                .OrderByDescending(m => m.AdvisorMessageId)
+                .Select(m => new { m.Sender!.FullName, m.SentAt })
+                .FirstOrDefaultAsync();
+            model.LastAdvisorName = last?.FullName;
+            model.LastAdvisorAt = last?.SentAt;
+            return model;
+        }
+
+        // "Asesora Demo" → "AD"
+        public static string MakeInitials(string fullName) =>
+            string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
 
         // Marca como leídos los mensajes que le llegaron a quien está mirando la conversación.
         private async Task MarkAsReadAsync(int studentUserId, bool readerIsAdvisor)

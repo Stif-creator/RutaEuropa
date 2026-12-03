@@ -19,10 +19,12 @@ namespace RutaEuropa.Controllers
     public class BudgetController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly ExchangeRateService _fx;
 
-        public BudgetController(AppDbContext context)
+        public BudgetController(AppDbContext context, ExchangeRateService fx)
         {
             _context = context;
+            _fx = fx;
         }
 
         private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -280,16 +282,13 @@ namespace RutaEuropa.Controllers
         }
 
         // Tipo de cambio opcional. Si el Admin no lo cargó (o es inválido), devuelve null y no se muestra.
+        // Tipo de cambio (en tiempo real o manual, según Configuración). También deja los detalles
+        // (fuente, hora, dólar paralelo) en ViewBag.Fx para mostrarlos debajo de los totales.
         private async Task<decimal?> GetEurToBobRateAsync()
         {
-            var setting = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == "EurToBobRate");
-            if (setting != null
-                && decimal.TryParse(setting.Value.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal rate)
-                && rate > 0)
-            {
-                return rate;
-            }
-            return null;
+            var info = await _fx.GetAsync(_context);
+            ViewBag.Fx = info;
+            return info?.EurToBob;
         }
     }
 }

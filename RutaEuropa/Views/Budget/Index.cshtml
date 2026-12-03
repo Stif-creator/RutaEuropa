@@ -155,6 +155,7 @@
     </div>
 
     <p class="small text-muted mt-3">ℹ Los dos totales <strong>no se suman</strong>: uno es lo que gastas y el otro lo que debes tener disponible.</p>
+    <partial name="_ExchangeRateNote" model="(RutaEuropa.Services.ExchangeRateInfo?)ViewBag.Fx" />
 
     @* Guardar: se reenvían solo las ELECCIONES; el servidor vuelve a calcular con los precios de la BD. *@
     <form asp-action="Save" method="post" class="text-end mb-4">

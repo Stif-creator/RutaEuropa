@@ -111,8 +111,20 @@
                 </button>
                 <div class="topbar-title">@ViewData["Title"]</div>
 
+                @* Admin y Asesor: estado de la verificación biométrica de 30 minutos para hacer cambios *@
+                @if (RutaEuropa.Services.StepUp.AppliesTo(User))
+                {
+                    bool stepUpFresh = RutaEuropa.Services.StepUp.IsFresh(User, out var stepUpLeft);
+                    <a asp-controller="Security" asp-action="@(stepUpFresh ? "Index" : "Verify")"
+                       asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)"
+                       class="ms-auto me-2 badge rounded-pill text-decoration-none @(stepUpFresh ? "bg-success-subtle text-success-emphasis" : "bg-warning-subtle text-warning-emphasis")"
+                       title="Verificación biométrica para cambios críticos">
+                        @(stepUpFresh ? $"🔓 Verificado · {(int)Math.Ceiling(stepUpLeft.TotalMinutes)} min" : "🔒 Verificar para cambios")
+                    </a>
+                }
+
                 @* Campanita de avisos (ViewComponent: consulta los avisos del usuario logueado) *@
-                <div class="ms-auto me-2">
+                <div class="@(RutaEuropa.Services.StepUp.AppliesTo(User) ? "" : "ms-auto ")me-2">
                     @await Component.InvokeAsync("NotificationBell")
                 </div>
 
@@ -127,6 +139,7 @@
                         {
                             <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index">Mi perfil</a></li>
                         }
+                        <li><a class="dropdown-item" asp-controller="Security" asp-action="Index">🔐 Seguridad (huella)</a></li>
                         <li><a class="dropdown-item" asp-controller="Home" asp-action="Privacy">Aviso legal</a></li>
                         <li><hr class="dropdown-divider" /></li>
                         <li>

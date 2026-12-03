@@ -26,15 +26,17 @@ namespace RutaEuropa.Services
             });
         }
 
-        // Avisa a TODOS los asesores activos (los mensajes y documentos de los estudiantes van al equipo de asesores).
+        // Avisa al equipo de asesores (chat grupal): a los que están EN TURNO.
+        // Si en ese momento no hay nadie en turno, avisa a todos los asesores activos para que no se pierda.
         public static void AddForAdvisors(AppDbContext context, string message, string? url, string kind)
         {
-            var advisorIds = context.Users
+            var advisors = context.Users
                 .Where(u => u.IsActive && u.Rol!.RolName == DbSeeder.RoleAdvisor)
-                .Select(u => u.UserId)
+                .Select(u => new { u.UserId, u.IsOnDuty })
                 .ToList();
-            foreach (int id in advisorIds)
-                AddOnce(context, id, message, url, kind);
+            var targets = advisors.Any(a => a.IsOnDuty) ? advisors.Where(a => a.IsOnDuty) : advisors;
+            foreach (var a in targets)
+                AddOnce(context, a.UserId, message, url, kind);
         }
 
         // Igual que Add, pero no repite un aviso idéntico que el usuario todavía no leyó

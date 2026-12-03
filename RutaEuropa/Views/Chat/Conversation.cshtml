@@ -26,6 +26,40 @@
     }
 </div>
 
+@* ---------- Encabezado del "grupo" (como un grupo de WhatsApp): el estudiante + los asesores ---------- *@
+<div class="re-card chat-group-head mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <strong>👥 Grupo:</strong>
+        <span class="chat-member">@(Model.IsAdvisorView ? Model.StudentName + " (estudiante)" : "Tú")</span>
+        @foreach (var a in Model.Advisors)
+        {
+            <span class="chat-member" title="@(a.IsOnDuty ? "En turno" : "Fuera de turno")">
+                <span class="chat-avatar adv-color-@(a.UserId % 6)">@a.Initials</span>
+                @a.FullName <span class="duty-dot @(a.IsOnDuty ? "on" : "off")" aria-label="@(a.IsOnDuty ? "En turno" : "Fuera de turno")"></span>
+            </span>
+        }
+    </div>
+    <div class="small text-muted mt-1">
+        @{ int onDuty = Model.Advisors.Count(a => a.IsOnDuty); }
+        @if (onDuty > 0)
+        {
+            <span>🟢 @onDuty asesor(es) en turno ahora.</span>
+        }
+        else
+        {
+            <span>⚪ Ningún asesor en turno en este momento: tu mensaje queda guardado y te responderán al iniciar su turno.</span>
+        }
+        @if (Model.LastAdvisorName != null)
+        {
+            <span>· Última respuesta: <strong>@Model.LastAdvisorName</strong> (@Model.LastAdvisorAt?.ToString("dd/MM HH:mm")).</span>
+        }
+        @if (Model.IsAdvisorView)
+        {
+            <span>· Todos los asesores ven esta conversación: cualquiera que esté disponible puede responder.</span>
+        }
+    </div>
+</div>
+
 <div class="re-card chat-card">
     @* Lista de mensajes. El JavaScript de abajo agrega aquí los mensajes nuevos. *@
     <div id="chatMessages" class="chat-messages" aria-live="polite" data-poll-url="@pollUrl" data-last-id="@Model.LastMessageId"
@@ -39,9 +73,15 @@
         @foreach (var m in Model.Messages)
         {
             bool mine = m.FromAdvisor == Model.IsAdvisorView;
-            <div class="chat-bubble @(mine ? "mine" : "theirs")">
-                <div class="chat-meta">@m.SenderName · @m.SentAt</div>
-                <div class="chat-body">@m.Body</div>
+            <div class="chat-row @(mine ? "mine" : "theirs")">
+                @if (m.FromAdvisor)
+                {
+                    <span class="chat-avatar adv-color-@(m.SenderId % 6)" title="@m.SenderName">@m.Initials</span>
+                }
+                <div class="chat-bubble @(mine ? "mine" : "theirs") @(m.FromAdvisor ? "adv-border-" + (m.SenderId % 6) : "")">
+                    <div class="chat-meta">@m.SenderName · @m.SentAt</div>
+                    <div class="chat-body">@m.Body</div>
+                </div>
             </div>
         }
         <div id="chat-end"></div>
@@ -77,8 +117,18 @@
             function addMessage(m) {
                 var empty = document.getElementById('chatEmpty');
                 if (empty) empty.remove();
+                var mine = m.fromAdvisor === viewerIsAdvisor;
+                var row = document.createElement('div');
+                row.className = 'chat-row ' + (mine ? 'mine' : 'theirs');
+                if (m.fromAdvisor) {
+                    var avatar = document.createElement('span');
+                    avatar.className = 'chat-avatar adv-color-' + (m.senderId % 6);
+                    avatar.textContent = m.initials;
+                    avatar.title = m.senderName;
+                    row.appendChild(avatar);
+                }
                 var bubble = document.createElement('div');
-                bubble.className = 'chat-bubble ' + (m.fromAdvisor === viewerIsAdvisor ? 'mine' : 'theirs');
+                bubble.className = 'chat-bubble ' + (mine ? 'mine' : 'theirs') + (m.fromAdvisor ? ' adv-border-' + (m.senderId % 6) : '');
                 var meta = document.createElement('div');
                 meta.className = 'chat-meta';
                 meta.textContent = m.senderName + ' · ' + m.sentAt;      // textContent: nunca se interpreta como HTML
@@ -87,7 +137,8 @@
                 body.textContent = m.body;
                 bubble.appendChild(meta);
                 bubble.appendChild(body);
-                box.insertBefore(bubble, end);
+                row.appendChild(bubble);
+                box.insertBefore(row, end);
             }
 
             function poll() {

@@ -18,15 +18,46 @@
                         Se usa para mostrar en la calculadora un <strong>equivalente aproximado</strong> en bolivianos.
                         Los montos se siguen guardando en euros.
                     </p>
+
+                    @* Cotización en vivo (se consulta en internet, con caché de 10 minutos) *@
+                    <div class="border rounded-3 p-3 mb-3 bg-light">
+                        @if (Model.Live != null)
+                        {
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold">Ahora en el mercado</span>
+                                <span class="badge bg-success-subtle text-success-emphasis">● En tiempo real</span>
+                            </div>
+                            <div class="fs-4">1 € ≈ Bs. @Model.Live.EurToBob.ToString("N2")</div>
+                            <div class="small">1 USD ≈ Bs. @Model.Live.UsdToBob?.ToString("N2") (paralelo) · 1 € = @Model.Live.EurToUsd?.ToString("0.0000") USD</div>
+                            <div class="small text-muted">@Model.Live.Source · @Model.Live.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                        }
+                        else
+                        {
+                            <div class="text-danger small">⚠ No se pudo consultar el tipo de cambio en internet ahora. Se usará el último dato disponible o el valor manual.</div>
+                        }
+                    </div>
+
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">Modo</legend>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="ExchangeRateMode" value="auto" id="modeAuto" />
+                            <label class="form-check-label" for="modeAuto"><strong>Automático (tiempo real)</strong>: dólar paralelo de Binance P2P × EUR/USD del Banco Central Europeo. Recomendado.</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="ExchangeRateMode" value="manual" id="modeManual" />
+                            <label class="form-check-label" for="modeManual"><strong>Manual</strong>: se usa siempre el valor de abajo.</label>
+                        </div>
+                    </fieldset>
+
                     <div class="mb-3">
                         <label asp-for="EurToBobRate" class="form-label"></label>
-                        <input asp-for="EurToBobRate" class="form-control" placeholder="7.50" />
-                        <div class="form-text">Usa punto para los decimales. Ejemplo: 7.50</div>
+                        <input asp-for="EurToBobRate" class="form-control" placeholder="13.00" />
+                        <div class="form-text">Usa punto para los decimales. En modo automático solo se usa si internet falla.</div>
                         <span asp-validation-for="EurToBobRate" class="text-danger small"></span>
                     </div>
                     @if (Model.UpdatedAt.HasValue)
                     {
-                        <p class="small text-muted mb-0">Última actualización: @Model.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm")</p>
+                        <p class="small text-muted mb-0">Valor manual actualizado: @Model.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm")</p>
                     }
                 </div>
             </div>

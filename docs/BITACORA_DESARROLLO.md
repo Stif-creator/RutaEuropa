@@ -6,9 +6,9 @@
 |---|---|
 | **Equipo** | Stif Lazo Barreto · Franz Villaroel Jattaco |
 | **Carrera** | Ingeniería de Sistemas (2º año) |
-| **Tecnología** | ASP.NET Core MVC (net10.0) + Razor + Entity Framework Core + SQL Server LocalDB |
+| **Tecnología** | ASP.NET Core MVC (net10.0) + Razor + Entity Framework Core + PostgreSQL en Supabase (nube) + Supabase Storage |
 | **Entrega final** | 8 de diciembre de 2026 |
-| **Estado** | Sprint 6 terminado + mejoras del equipo (bloques 1 a 4 terminados) |
+| **Estado** | ✅ Sprints 0–8 terminados + mejoras del equipo (bloques 1 a 5) · listo para presentar |
 
 > 📌 **Cómo leer esta bitácora:** las Secciones 1 a 4 describen el sistema **como es hoy** (actualizadas el 1-dic tras las mejoras del equipo). La Sección 5 cuenta **cómo se llegó** a eso, sprint por sprint y bloque por bloque, con sus pruebas y errores.
 
@@ -34,6 +34,11 @@
    - [Mejoras del equipo — Bloque 2](#mejoras-del-equipo--bloque-2-plan-de-viaje-y-documentos-en-uno-con-revisión-del-asesor)
    - [Mejoras del equipo — Bloque 3](#mejoras-del-equipo--bloque-3-chat-con-el-asesor-y-notificaciones)
    - [Mejoras del equipo — Bloque 4](#mejoras-del-equipo--bloque-4-rol-asesor-panel-general-del-admin-y-auditoría)
+   - [Mejoras del equipo — Bloque 5](#mejoras-del-equipo--bloque-5-tipo-de-cambio-en-tiempo-real-chat-grupal-de-asesores-y-verificación-biométrica)
+   - [Sprint 7 — Pruebas funcionales](#sprint-7--pruebas-funcionales)
+   - [Sprint 8 — Correcciones, documentación y presentación](#sprint-8--correcciones-documentación-y-presentación)
+   - [Migración a la nube — Supabase](#migración-a-la-nube--postgresql-en-supabase--supabase-storage)
+   - [Mejora — Login en dos pasos (estilo Teams)](#mejora--inicio-de-sesión-en-dos-pasos-con-huella-o-contraseña-estilo-teams)
 6. [Anexos](#anexos)
 
 ---
@@ -84,6 +89,10 @@ La información sobre requisitos migratorios, costos y trámites para estudiar i
 | RF-16 | **Auditoría:** registro de quién hizo qué y cuándo (accesos, documentos, chat sin el texto, solicitudes, catálogo, configuración, usuarios), con filtros, búsqueda, paginación y exportación CSV. | Admin | Bloque 4 |
 | RF-17 | Aviso legal visible en el pie de todas las páginas y destacado en calculadora, plan de viaje y chat. | Todos | Sprint 2 |
 | RF-18 | Cada costo y requisito muestra "⚠ Sin verificar" o "✔ Verificado el dd/MM/yyyy · Fuente: X". | Todos | Sprints 3–5 |
+| RF-19 | **Tipo de cambio en tiempo real:** equivalente en Bs. con el **dólar paralelo** (Binance P2P) × EUR/USD (Banco Central Europeo), con caché de 10 min y respaldo manual; el Admin elige modo automático o manual. | Todos / Admin | Bloque 5 |
+| RF-20 | **Chat grupal con turnos:** el asesor entra/sale de turno; los avisos van a los asesores en turno (o a todos si no hay nadie); el estudiante ve el grupo y quién está en turno; la bandeja muestra "Sin responder" y quién respondió. | Student / Advisor | Bloque 5 |
+| RF-21 | **Inicio de sesión con huella** (WebAuthn / passkeys: huella, rostro, Windows Hello o celular); registro y baja de dispositivos en "Seguridad". | Todos | Bloque 5 |
+| RF-22 | **Verificación para cambios críticos:** el Admin (catálogo, configuración, usuarios, exportar auditoría) y el Asesor (revisar documentos) deben poner la huella; luego tienen **30 minutos**. Sin huella registrada, se confirma con contraseña. | Admin / Advisor | Bloque 5 |
 
 ### 1.5 Requisitos no funcionales (RNF)
 
@@ -121,9 +130,9 @@ La información sobre requisitos migratorios, costos y trámites para estudiar i
 - Menores de edad (desde el bloque 1 el sistema es solo para mayores de 18).
 - Pagos en línea (la calculadora solo estima; no cobra).
 - Realización de trámites reales ante autoridades (solicitud de visa, registro migratorio, etc.).
-- Notificaciones por **correo**, app móvil, verificación biométrica (trabajo futuro).
+- Notificaciones por **correo** y app móvil (trabajo futuro).
 - Garantía de resultados migratorios o asesoría legal.
-- *Antes estaban fuera de alcance y se incorporaron a pedido del equipo:* subida de documentos reales (bloque 2), chat con el asesor y notificaciones dentro de la app (bloque 3).
+- *Antes estaban fuera de alcance y se incorporaron a pedido del equipo:* subida de documentos reales (bloque 2), chat con el asesor y notificaciones dentro de la app (bloque 3), verificación biométrica (bloque 5).
 
 ---
 
@@ -134,9 +143,10 @@ La información sobre requisitos migratorios, costos y trámites para estudiar i
 - **Por qué:** es exactamente la arquitectura del proyecto de clase (`referencia/appMvcEf/`), así el equipo puede explicar cada parte.
 - **Nota sobre Razor Pages:** el miniperfil del proyecto dice "ASP.NET Core Razor Pages". Se decidió usar **MVC con el motor Razor** (vistas `.cshtml`), que es lo que se vio en clase. Si el docente exige Razor Pages puro, se adaptará.
 
-### 2.2 Base de datos relacional (SQL Server LocalDB) con EF Core Code First
+### 2.2 Base de datos relacional (PostgreSQL en Supabase; antes SQL Server LocalDB) con EF Core Code First
 - **Relacional:** los datos están muy conectados (usuario → perfil → progreso → documentos; curso/costo/requisito → fuente oficial). Necesitamos **integridad referencial** (claves foráneas) y consultas agregadas (sumas del presupuesto).
-- **LocalDB:** versión ligera de SQL Server que viene con Visual Studio; ideal para desarrollo.
+- **LocalDB (Sprints 0–8):** versión ligera de SQL Server que viene con Visual Studio.
+- **PostgreSQL en Supabase (desde el 3-dic):** la misma base relacional, pero en la nube y gratis, para que todo el equipo use los mismos datos sin pasar la BD entre PCs. Solo cambió el proveedor de EF Core (ver "Migración a la nube" en la sección 5).
 - **Entity Framework Core (EF Core):** es un **ORM**, traduce clases C# a tablas y consultas LINQ a SQL.
 - **Code First:** primero escribimos las clases (modelos) y EF genera la base con **migraciones** (archivos que describen cada cambio de la BD, como un "historial de versiones"). No se crean tablas a mano con SQL.
 
@@ -150,9 +160,9 @@ La información sobre requisitos migratorios, costos y trámites para estudiar i
 | Elemento | Versión | Para qué |
 |---|---|---|
 | .NET SDK | 10.0.400 | Compilar y ejecutar |
-| Microsoft.EntityFrameworkCore.SqlServer | 10.0.12 | Proveedor de EF Core para SQL Server |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | Proveedor de EF Core para PostgreSQL/Supabase (reemplazó a `Microsoft.EntityFrameworkCore.SqlServer` el 3-dic) |
 | Microsoft.EntityFrameworkCore.Tools | 10.0.12 | Soporte de migraciones |
-| System.Security.Cryptography.Pkcs | 9.0.21 | **Excepción aprobada** a la lista de NuGet (ver 2.4.1) |
+| ~~System.Security.Cryptography.Pkcs~~ | ~~9.0.21~~ | Ya no se usa desde la migración a Supabase (ver 2.4.1) |
 | dotnet-ef (herramienta global) | 10.0.15 | Comandos `dotnet ef migrations` / `database update` |
 | Bootstrap | el de la plantilla | Estilos y responsive |
 
@@ -187,7 +197,7 @@ Un **enum** es una lista cerrada de valores con nombre. En la BD se guarda el n�
 | Entidad (tabla) | Campos clave | Relaciones | Al borrar el "padre" |
 |---|---|---|---|
 | `Rol` (Rols) | RolId, RolName (único) | 1–N con User | Restrict |
-| `User` (Users) | UserId, FullName, Email (único), PasswordHash, RolId, CreatedAt, IsActive | N–1 Rol · 1–1 StudentProfile | — |
+| `User` (Users) | UserId, FullName, Email (único), PasswordHash, RolId, CreatedAt, IsActive, **IsOnDuty** (asesor en turno) | N–1 Rol · 1–1 StudentProfile · 1–N UserCredential | — |
 | `StudentProfile` | **UserId (PK = FK)**, PhonePrefix, Phone, BirthDate, CityOfResidence, Occupation, DesiredStartDate, CourseWeeks, PreferredCourseId?, HasPreviousVisaRefusal, PlansToWork, Notes | 1–1 User · N–1 Course (opcional) | Cascade desde User · Restrict desde Course |
 | `OfficialSource` | OfficialSourceId, Name, Url | 1–N con Course, CostItem, Requirement | — |
 | `Course` | CourseId, Name, SchoolName, City, WeeklyHours, WeeklyPriceEur, Description, IsActive, OfficialSourceId?, LastVerifiedDate? | N–1 OfficialSource | Restrict |
@@ -202,6 +212,7 @@ Un **enum** es una lista cerrada de valores con nombre. En la BD se guarda el n�
 | `AdvisorMessage` *(bloque 3)* | AdvisorMessageId, StudentUserId, SenderUserId, IsFromAdvisor, Body, SentAt, ReadAt? | N–1 User (estudiante) · N–1 User (remitente) | Cascade desde estudiante · NoAction desde remitente |
 | `Notification` *(bloque 3)* | NotificationId, UserId, Message, Url?, Kind, CreatedAt, IsRead | N–1 User | Cascade desde User |
 | `AuditLog` *(bloque 4)* | AuditLogId, CreatedAt, UserId?, UserName, Role, Category, Action | Sin FK (copia del nombre y del rol) | — |
+| `UserCredential` *(bloque 5)* | UserCredentialId, UserId, CredentialId (único, bytes), PublicKey (SPKI), Algorithm (-7 ES256 / -257 RS256), SignCount, DeviceName, CreatedAt, LastUsedAt? | N–1 User | Cascade desde User |
 | `AppSetting` | **Key (PK, texto)**, Value, UpdatedAt — claves usadas: `EurToBobRate`, `MinWeeksForWorkPermission` | — | — |
 
 Todas las columnas de dinero son `decimal(18,2)` (18 dígitos en total, 2 decimales: exacto, sin errores de redondeo como `float`).
@@ -224,6 +235,7 @@ erDiagram
     User ||--o{ AdvisorMessage : "conversación de"
     User ||--o{ AdvisorMessage : "escribe"
     User ||--o{ Notification : "recibe"
+    User ||--o{ UserCredential : "registra huella"
     OfficialSource |o--o{ Course : "respalda"
     OfficialSource |o--o{ CostItem : "respalda"
     OfficialSource |o--o{ Requirement : "respalda"
@@ -357,6 +369,15 @@ erDiagram
         string Role
         string Category
         string Action
+    }
+    UserCredential {
+        int UserCredentialId PK
+        int UserId FK
+        binary CredentialId UK
+        binary PublicKey
+        int Algorithm
+        long SignCount
+        string DeviceName
     }
 ```
 
@@ -556,7 +577,13 @@ Wireframes en texto (la estructura de cada pantalla; el diseño visual final usa
 | Auditoría | `/Admin/Audit`, `/Admin/AuditCsv` | Admin |
 | Usuarios y asesores | `/Admin/Users`, `/Admin/CreateAdvisor`, `/Admin/ToggleUserActive/{id}` (POST) | Admin |
 | Configuración | `/Admin/Settings` | Admin |
-| Catálogo (CRUD) | `/Courses/...`, `/AgencyServices/...`, `/CostItems/...`, `/Requirements/...`, `/OfficialSources/...` | Admin |
+| Catálogo (CRUD) | `/Courses/...`, `/AgencyServices/...`, `/CostItems/...`, `/Requirements/...`, `/OfficialSources/...` | Admin (🔐 huella) |
+| Seguridad (mis huellas) | `/Security`, `/Security/RegisterOptions` y `/Security/RegisterComplete` (POST JSON), `/Security/Delete/{id}` (POST) | Con sesión |
+| Verificar identidad (30 min) | `/Security/Verify`, `/Security/VerifyOptions` y `/Security/VerifyComplete` (POST JSON), `/Security/VerifyPassword` (POST) | Admin / Advisor |
+| Entrar con huella | `/Access/BiometricOptions` y `/Access/BiometricLogin` (POST JSON) | Visitante |
+| Turno del asesor | `/Advisor/ToggleDuty` (POST) | Advisor |
+
+*🔐 = la acción exige haber puesto la huella en los últimos 30 minutos (`[RequireRecentVerification]`): todo el catálogo, Configuración, Usuarios, crear asesor, activar/desactivar usuarios, exportar auditoría (Admin) y Revisar documentos (Asesor).*
 
 ---
 
@@ -1677,6 +1704,288 @@ Al terminar se borraron los datos de prueba: el curso y el asesor de prueba, los
 
 ---
 
+### Mejoras del equipo — Bloque 5: tipo de cambio en tiempo real, chat grupal de asesores y verificación biométrica
+**Fecha:** 2-dic · **Origen:** pedidos del equipo: (1) *"el tipo de cambio en tiempo real, no estático: en Google dice 7 Bs por dólar, pero en Bolivia nadie te cambia a eso, todos cambian a 13 o más"*; (2) *"que el mensaje del estudiante cree un chat grupal con los asesores activos, como un grupo de WhatsApp; el asesor disponible responde, se ve quién respondió y todos ven el contexto"*; (3) *"verificación biométrica (huella) para el inicio de sesión y para que el admin o el asesor, al poner su dedo, tengan 30 minutos para hacer cambios"*.
+
+#### 1) Tipo de cambio en tiempo real
+- **Fuentes (verificadas el 2-dic con peticiones reales):** dólar paralelo = promedio compra/venta de **Binance P2P (USDT/BOB) vía la API pública de CriptoYa** (en ese momento 12,03–12,06 Bs); si falla, **Binance P2P directo** (mediana de los anuncios). **EUR→USD del Banco Central Europeo vía Frankfurter** (1,0856). Resultado: **1 € ≈ 13,08 Bs**.
+- `Services/ExchangeRateService.cs` (HttpClient + `IMemoryCache`): caché de **10 minutos**; control de cordura (si una web devuelve un número absurdo, se descarta); si no hay internet usa el **último dato bueno** (24 h) o el **valor manual** del Admin. No se envía ningún dato de usuarios a esas webs.
+- **Configuración del Admin:** modo **Automático (tiempo real)** o **Manual**; muestra la cotización en vivo. El valor manual queda como respaldo.
+- **Calculadora y detalle de presupuesto:** debajo de los totales, "1 € ≈ Bs. 13,08 (1 USD ≈ Bs. 12,05 en el mercado paralelo · 1 € = 1,0856 USD) ● En tiempo real · Fuente… · actualizado…" y la aclaración de que es una referencia.
+- *Decisión:* no se usa el tipo oficial (6,96) porque no refleja lo que el estudiante pagará realmente; tampoco se presenta el paralelo como oficial.
+
+#### 2) Chat grupal de asesores con turnos
+- El chat ya era una conversación por estudiante visible para todos los asesores; ahora se ve y se comporta como un **grupo**:
+  - `User.IsOnDuty`: cada asesor **entra o sale de turno** desde su panel (auditado). Se siembran **3 asesores demo**: Asesora Demo y Carlos (en turno), Mariela (fuera de turno).
+  - **Avisos:** `Notifier.AddForAdvisors` avisa a los asesores **en turno**; si no hay nadie en turno, avisa a todos para que el mensaje no se pierda.
+  - **Estudiante:** encabezado "👥 Grupo: Tú + asesores" con avatar de iniciales, color por asesor y punto verde si está en turno; "N asesores en turno ahora" o "te responderán al iniciar su turno"; "Última respuesta: Carlos (hora)".
+  - **Bandeja del asesor:** "⏳ Sin responder" y "Última respuesta: <asesor> · hora"; cualquiera puede abrir y responder con todo el contexto.
+  - Cada mensaje del asesor muestra su avatar y color (también los que llegan por sondeo en JSON: `senderId`, `initials`).
+
+#### 3) Verificación biométrica (WebAuthn / passkeys)
+- **Qué es:** el estándar de las "llaves de acceso" (Google, Microsoft, bancos). El navegador pide al sistema operativo la **huella, el rostro, el PIN de Windows Hello o el celular (QR)**. La **huella nunca sale del dispositivo**: este guarda una llave privada; el servidor guarda la **llave pública** (`UserCredentials`) y comprueba la **firma** de un **desafío de un solo uso**.
+- **Implementación sin paquetes nuevos:** `Services/WebAuthnService.cs` con `ECDsa`/`RSA`/`SHA256` de .NET. En el registro se usa `getPublicKey()` del navegador (llave en formato estándar SPKI), así no hace falta decodificar CBOR. Se comprueba: tipo de operación, **origen** (anti-phishing), **desafío** (un solo uso, 5 min, en caché), **hash del sitio** (rpId), banderas **UP** (presencia) y **UV** (huella/PIN obligatorio), **contador** (si retrocede, posible clon) y la **firma**.
+- **Inicio de sesión:** botón **"Entrar con huella"** en el login (correo opcional: con correo ofrece sus llaves; sin correo, el dispositivo muestra las suyas). Mensaje de error genérico. Entrar con huella también abre la ventana de 30 minutos.
+- **Cambios críticos (step-up):** filtro `Filters/RequireRecentVerificationAttribute.cs` + claim `stepup_at` en la cookie (`Services/StepUp.cs`). Protege: **todo el catálogo**, Configuración, Usuarios, crear asesor, activar/desactivar usuarios, exportar auditoría (Admin) y **Revisar documentos** (Asesor). Si no verificó en 30 min → `/Security/Verify` y vuelve a donde estaba. Barra superior: "🔓 Verificado · 24 min" o "🔒 Verificar para cambios".
+- **Respaldo:** si el usuario **todavía no registró** ninguna huella, puede confirmar con su **contraseña** (se le recomienda registrar una). Si ya tiene huella, la contraseña **no** sirve para esto.
+- **Seguridad (todos los roles):** página para registrar dispositivos con nombre, ver último uso y quitarlos. Todo queda en la auditoría.
+
+#### Archivos creados/modificados
+| Archivo | Acción | Para qué sirve |
+|---|---|---|
+| `Services/ExchangeRateService.cs`, `Views/Shared/_ExchangeRateNote.cshtml` | Creados | Tipo de cambio en tiempo real y su explicación en pantalla |
+| `Controllers/BudgetController.cs`, `Views/Budget/Index.cshtml`, `Details.cshtml` | Modificados | Usan el servicio y muestran fuente/hora |
+| `Controllers/AdminController.cs`, `Models/ViewModels/AdminViewModels.cs`, `Views/Admin/Settings.cshtml` | Modificados | Modo automático/manual, cotización en vivo; acciones críticas con 🔐 |
+| `Models/User.cs` (`IsOnDuty`), `Services/Notifier.cs` | Modificados | Turnos y avisos a los asesores en turno |
+| `Controllers/AdvisorController.cs`, `Views/Advisor/Index.cshtml`, `Models/ViewModels/RoleDashboardViewModels.cs` | Modificados | Entrar/salir de turno y equipo |
+| `Controllers/ChatController.cs`, `Models/ViewModels/ChatViewModels.cs`, `Views/Chat/Conversation.cshtml`, `Inbox.cshtml` | Modificados | Grupo, avatares, último asesor, "Sin responder" |
+| `Models/UserCredential.cs`, `Services/WebAuthnService.cs`, `Services/StepUp.cs`, `Filters/RequireRecentVerificationAttribute.cs` | Creados | Biometría y verificación de 30 minutos |
+| `Controllers/SecurityController.cs`, `Views/Security/Index.cshtml`, `Verify.cshtml`, `wwwroot/js/webauthn.js` | Creados | Registrar huella, verificar identidad, JS de WebAuthn |
+| `Controllers/AccessController.cs`, `Views/Access/Login.cshtml` | Modificados | Entrar con huella |
+| Catálogo (5 controladores), `ReviewsController.cs` | Modificados | `[RequireRecentVerification]` |
+| `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css` | Modificados | Insignia de verificación, enlace "Seguridad", estilos del grupo |
+| `Data/AppDbContext.cs`, `Data/DbSeeder.cs`, `Program.cs` | Modificados | DbSet + índice único, 3 asesores demo, registro de servicios (`AddHttpClient`, `AddMemoryCache`, `WebAuthnService`) |
+| `Migrations/…_AddOnDutyAndPasskeys.cs` | Generado | Columna `IsOnDuty`, tabla `UserCredentials` y la asesora demo en turno |
+
+#### Comandos ejecutados
+```powershell
+curl https://criptoya.com/api/binancep2p/USDT/BOB/1          # comprobar la fuente del dólar paralelo
+curl "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD"   # comprobar EUR/USD
+dotnet ef migrations add AddOnDutyAndPasskeys --configuration Release
+dotnet ef database update ; dotnet run --launch-profile http   # en la terminal del usuario
+dotnet run emu.cs -- http://localhost:5073                     # lector de huella SIMULADO (C#, archivo suelto de .NET 10)
+bash test_fx_group.sh                                          # tipo de cambio + chat grupal
+```
+
+#### Decisiones y por qué
+- **WebAuthn y no "leer la huella"**: ninguna web puede (ni debe) recibir la huella; el estándar hace que el dispositivo verifique y solo firme. Es lo más seguro y es lo que usan los bancos.
+- **Sin paquete NuGet** (p. ej. Fido2): la regla del proyecto lo limita; con `getPublicKey()` + criptografía de .NET alcanza y se explica en una clase.
+- **30 minutos en la cookie** (claim `stepup_at`): simple, sin tabla extra; al cerrar sesión se pierde (más seguro).
+- **Respaldo con contraseña solo si no hay huella registrada**: así el sistema nunca deja al Admin bloqueado en una PC sin lector, pero quien ya registró su huella no puede saltársela.
+- **Turnos y avisos:** el chat sigue siendo uno por estudiante (el "grupo"), lo que cambia es **a quién se avisa** y cómo se **muestra** el equipo.
+
+#### Cómo comprobar que funciona
+1. **Tipo de cambio:** como estudiante, calcular un presupuesto → bajo los totales "1 € ≈ Bs. 13,xx · ● En tiempo real". Como Admin → Configuración (pide verificación) → pasar a Manual con 13.50 → la calculadora muestra 13,50 "Valor de respaldo" → volver a Automático.
+2. **Chat grupal:** como estudiante, Chat → ver los 3 asesores y quién está en turno → escribir. En incógnito, `asesor2@…` → aviso en la campanita → responder. `asesor3@…` (fuera de turno) no recibió aviso pero ve todo el historial.
+3. **Huella:** en una PC con Windows Hello (o un celular): menú del usuario → **Seguridad** → **Registrar huella**. Cerrar sesión → **Entrar con huella**. Como Admin, ir a **Cursos** → si pasaron 30 min, pide la huella.
+
+**Resultado real obtenido:**
+| Prueba | Resultado |
+|---|---|
+| Lector simulado (C#): 30 casos — cambios bloqueados sin verificar, registro, reuso del desafío, login solo con huella, **ataques** (firma alterada, repetición, contador que retrocede, sin UV, otro origen, userHandle ajeno, desafío inventado), verificación de 30 min, contraseña inválida como respaldo si hay huella, respaldo con contraseña sin huella, estudiante sin verificación extra | **30 / 30 OK** |
+| Tipo de cambio: calculadora en tiempo real (1 € ≈ 13,08), fuentes, modo manual exige valor, manual 13,50 → "Valor de respaldo", vuelta a automático, panel y Configuración | **Todo OK** |
+| Chat grupal: grupo con 3 asesores, aviso solo a los 2 en turno (Mariela 0), "Sin responder", "Última respuesta: Carlos", contexto completo para Mariela, avatares, JSON con `senderId`/`initials`, entrar en turno → 3 en turno | **Todo OK** |
+| Navegador: botón "Entrar con huella" en el login; chat grupal en celular (375 px) | ✔ |
+
+> ⚠ La **huella real** depende del hardware: hay que probarla en una PC con Windows Hello o con un celular. El servidor quedó verificado con el lector simulado, que genera llaves y firmas exactamente como un dispositivo real.
+
+#### Errores encontrados y cómo se resolvieron
+- **El simulador en C# no podía convertir a JSON**: los archivos `.cs` sueltos de .NET 10 desactivan la serialización por reflexión. *Solución:* `#:property PublishAot=false` al inicio del archivo.
+- **Código poco claro** al cargar mensajes (`ContinueWith`): se reescribió de forma directa (consulta → bucle para las iniciales).
+- **Pruebas:** la primera opción del combo de cursos es "— Elige un curso —" (sin valor) y la casilla del transporte ocupa dos líneas en el HTML; se ajustaron los scripts (no eran errores de la app).
+
+#### Pendientes / deuda técnica
+- Probar la huella con el hardware real de la presentación.
+- Asignar estudiantes a un asesor concreto (hoy todos ven todo el grupo).
+
+---
+
+### Sprint 7 — Pruebas funcionales
+**Fechas (cronograma):** 5–6 dic (adelantado al 2-dic) · **Responsables:** Ambos
+
+#### Objetivo
+Comprobar **todo el sistema en su estado final** con una matriz de pruebas funcionales, corregir defectos y revisar el diseño en pantalla pequeña.
+
+#### Cómo se probó
+- Pruebas HTTP automáticas con `curl` (cookies + token antiforgery), contra la app real (`dotnet run --launch-profile http`, puerto 5073) y la BD LocalDB real.
+- Lector de huella simulado en C# para la biometría (30 casos, ver bloque 5).
+- Navegador integrado (Chromium) en tamaño escritorio y **celular (375 px)**.
+
+#### Matriz de pruebas funcionales
+| ID | Módulo | Caso | Pasos (resumen) | Esperado | Obtenido | Estado |
+|---|---|---|---|---|---|---|
+| T01 | Registro | Registro válido | Formulario con adulto, contraseña fuerte | Cuenta creada → Login | Redirige a Login | ✅ |
+| T02 | Registro | Email repetido | Mismo correo otra vez | "Ya existe una cuenta" | Mensaje mostrado | ✅ |
+| T03 | Registro | Contraseña débil | `abc` | Rechazado | "al menos 8… letra y número" | ✅ |
+| T04 | Registro | Confirmación distinta | Clave1234 / Clave9999 | Rechazado | "no coinciden" | ✅ |
+| T05 | Registro | Menor de 18 | Nacimiento hace 16 años | Rechazado | "mayor de 18" | ✅ |
+| T06 | Login | Contraseña incorrecta | Credenciales malas | No entra, mensaje genérico | 200 + mensaje | ✅ |
+| T07 | Login | Estudiante | Login correcto | → /Dashboard | /Dashboard | ✅ |
+| T08 | Login | Asesor | Login correcto | → /Advisor | /Advisor | ✅ |
+| T09 | Login | Admin | Login correcto | → /Admin | /Admin | ✅ |
+| T10 | Seguridad | POST sin antiforgery | POST /Access/Login sin token | 400 | 400 | ✅ |
+| T11 | Roles | Estudiante → /Admin | GET | Denegado | /Access/Denied | ✅ |
+| T12 | Roles | Estudiante → /Reviews | GET | Denegado | /Access/Denied | ✅ |
+| T13 | Roles | Asesor → /Courses | GET | Denegado | /Access/Denied | ✅ |
+| T14 | Roles | Admin → /Chat/Inbox | GET | Denegado | /Access/Denied | ✅ |
+| T15 | Roles | Visitante → /Dashboard | GET | Pide login | /Access/Login | ✅ |
+| T16 | Perfil | Prefijo con banderas | Editar perfil | Lista de países | Presente | ✅ |
+| T17 | Perfil | Menor de 18 | Nacimiento hace 16 años | Rechazado | "mayor de 18" | ✅ |
+| T18 | Perfil | Semanas 60 | Guardar | Rechazado | "entre 1 y 52" | ✅ |
+| T19 | Calculadora | Separación | Calcular | Dos bloques, sin total general | Pagos / Fondos separados | ✅ |
+| T20 | Calculadora | 25 semanas | Curso 200 €/sem | Pagos € 12.980,00 | € 12,980.00 | ✅ |
+| T21 | Calculadora | Fondos | Ídem | Fondos € 4.000,00 aparte | € 4,000.00 | ✅ |
+| T22 | Calculadora | Mínimo (1 semana) | Calcular | € 2.180,00 | € 2,180.00 | ✅ |
+| T23 | Calculadora | Máximo (52 semanas) | Calcular | € 25.130,00 | € 25,130.00 | ✅ |
+| T24 | Calculadora | 53 semanas | Calcular | Rechazado | "entre 1 y 52" | ✅ |
+| T25 | Calculadora | Costo por semana opcional | + transporte 30 €/sem | Pagos € 13.730,00 (fondos igual) | € 13,730.00 · fondos 4,000.00 | ✅ |
+| T26 | Calculadora | Equivalente en Bs. | Ídem | Con fuente y estado | 1 € ≈ Bs. 13.08, "En tiempo real" | ✅ |
+| T27 | Presupuestos | Guardar | Botón Guardar | Se guarda la "foto" | id creado | ✅ |
+| T28 | Presupuestos | Listar | Mis presupuestos | Aparece | Aparece | ✅ |
+| T29 | Privacidad | Presupuesto ajeno | Otro estudiante cambia el id | 404 | 404 | ✅ |
+| T30 | CSV | Exportar presupuesto | Descargar | `text/csv` | `text/csv` | ✅ |
+| T31 | Privacidad | CSV ajeno | Otro estudiante | 404 | 404 | ✅ |
+| T32 | Checklist | Condición "rechazo previo" | Lucía vs demo | Solo Lucía | Solo Lucía | ✅ |
+| T33 | Checklist | Condición "planea trabajar" | Lucía | Aparece | Aparece | ✅ |
+| T34 | Checklist | Requisito de menores | Lucía | No aparece (desactivado) | No aparece | ✅ |
+| T35 | Documentos | Archivo falso | `.pdf` que no es PDF | Rechazado | "no parece un PDF" | ✅ |
+| T36 | Documentos | PDF válido | Subir | En revisión | En revisión | ✅ |
+| T37 | Biometría | Asesor → revisar | GET /Reviews | Pide verificación | /Security/Verify | ✅ |
+| T38 | Revisión | Rechazar sin mensaje | POST sin nota | No se permite | Sigue pendiente | ✅ |
+| T39 | Revisión | Aprobar | POST | Cuenta en el progreso | "Aprobado por…" | ✅ |
+| T40 | Avisos | Documento aprobado | Campanita del estudiante | Aviso | Aviso presente | ✅ |
+| T41 | Chat | Mensaje al grupo | Estudiante escribe | Bandeja "Sin responder" | Presente | ✅ |
+| T42 | Privacidad | Chat ajeno | Otro estudiante pide `Poll` ajeno | No lo ve | Solo el suyo | ✅ |
+| T43 | Biometría | Admin → catálogo | GET /Courses | Pide verificación | /Security/Verify | ✅ |
+| T44 | CRUD Admin | Crear curso | Formulario | Creado | Redirige a lista | ✅ |
+| T45 | CRUD Admin | Validación | Nombre vacío, monto −5 | Mensajes en español | "obligatorio", "≥ 0" | ✅ |
+| T46 | CRUD Admin | Borrar en uso | Curso usado en un presupuesto | Se desactiva | "DESACTIVÓ en lugar de borrarse" | ✅ |
+| T47 | Auditoría | Registro | Ver auditoría | Catálogo, aprobaciones, fallidos | Presentes | ✅ |
+| T48 | Auditoría | Privacidad | Buscar texto del chat / contraseña | No aparecen | No aparecen | ✅ |
+| T49 | Auditoría | CSV | Exportar | `text/csv` | `text/csv` | ✅ |
+| T50 | Configuración | Tipo de cambio | Abrir | Cotización en vivo | "Ahora en el mercado" | ✅ |
+| T51 | Errores | Página inexistente | /no-existe | 404 amigable | 404 amigable | ✅ |
+| B01–B30 | Biometría | Lector simulado | Ver bloque 5 | Todos | 30/30 | ✅ |
+| G01–G10 | Tipo de cambio y chat grupal | Ver bloque 5 | | Todos | Todos OK | ✅ |
+| R01 | Responsive | Chat y dashboard en 375 px | Navegador en modo celular | Legible, menú ☰ | Correcto | ✅ |
+| R02 | Otro navegador | Firefox / Edge | **Prueba manual del equipo** | Igual que en Chrome | *(anotar)* | ⏳ |
+| R03 | Huella real | Windows Hello o celular | **Prueba manual del equipo** | Registrar y entrar con huella | *(anotar)* | ⏳ |
+
+**Total automático:** 51/51 (matriz) + 30/30 (biometría) + pruebas de tipo de cambio y chat grupal, todas correctas.
+
+#### Errores encontrados y cómo se resolvieron
+- En la regresión final **no apareció ningún defecto de la aplicación**. Dos casos fallaron en el primer intento por errores **del script de prueba** (T25: la casilla del transporte ocupa dos líneas en el HTML y no se leyó su id; T26 dependía de T25); se corrigió el script y pasaron.
+- Defectos reales encontrados **durante el desarrollo** de los bloques (ya corregidos y anotados en cada bloque): página del chat corrida por `scrollIntoView` (bloque 3), auditoría del catálogo que no se guardaba (bloque 4), advertencia de nulos en el plan de viaje (bloque 2), archivo de 0 KB (bloque 2).
+
+#### Pendientes
+- **R02** y **R03** los prueba el equipo (otro navegador y huella con hardware real) y anota el resultado en esta tabla.
+- Los datos creados por las pruebas siguen en la BD local: se eliminan al **recrear la base desde cero** (verificación final del Sprint 8, requiere confirmación del equipo).
+
+---
+
+### Sprint 8 — Correcciones, documentación y presentación
+**Fechas (cronograma):** 7–8 dic (adelantado al 2-dic) · **Responsables:** Ambos
+
+#### Qué se hizo
+- **Limpieza de código:** sin `TODO`, código muerto ni mensajes de depuración; build con **0 errores y 0 advertencias**.
+- **README.md** en la raíz: qué es, funcionalidades por rol, tecnología, requisitos, cómo ejecutar (4 comandos), usuarios demo, estructura de carpetas y fuentes del tipo de cambio.
+- **docs/GUION_PRESENTACION.md:** preparación previa, guion de demo de ~10 minutos (pantalla, quién, qué hacer, qué decir), 11 preguntas probables con respuesta corta y reparto Stif/Franz según el cronograma.
+- **Bitácora completa:** secciones 1–4 al día (roles, 22 RF, modelo con `UserCredential` e `IsOnDuty`, diagrama ER, rutas con 🔐), bloque 5, Sprint 7 (matriz), Sprint 8, glosario ampliado, anexo de usuarios y **anexo D de limitaciones y trabajo futuro**.
+- **EXPLICACION_PARA_CLASE.md:** secciones nuevas en lenguaje simple.
+- **.docx:** no se generó porque **pandoc no está instalado** (`winget install --id JohnMacFarlane.Pandoc` y luego `pandoc docs/BITACORA_DESARROLLO.md -o docs/BITACORA_DESARROLLO.docx`).
+
+#### Verificación final desde cero
+La verificación pide **borrar la base local y recrearla** (`dotnet ef database drop` → `dotnet ef database update` → `dotnet run`) para confirmar que el proyecto arranca solo con el README y el seeder. Borrar la base es irreversible para los datos locales, así que **queda pendiente de la confirmación del equipo**; el procedimiento está en el README y en el anexo C.
+
+---
+
+### Migración a la nube — PostgreSQL en Supabase + Supabase Storage
+**Fecha:** 3-dic-2026 · **Pedido del equipo:** "que la base de datos esté en la nube (Firebase) y guardar los PDF sin pagar ni poner tarjeta".
+
+#### Objetivo
+Que la base de datos y los documentos dejen de depender de la PC (LocalDB y `App_Data/uploads`) y vivan en la nube, gratis y sin tarjeta, sin cambiar el funcionamiento del sistema.
+
+#### Decisión: Supabase en vez de Firebase
+| Opción | Base de datos | Archivos | Problema |
+|---|---|---|---|
+| Firebase | Firestore (NoSQL, documentos) | Storage | Storage exige el plan **Blaze (tarjeta)**; Firestore no es relacional: habría que reescribir EF Core, las FK, los `Include` y los reportes `group by` |
+| **Supabase (elegido)** | **PostgreSQL** (relacional) | Storage 1 GB gratis | Ninguno para el proyecto: plan gratis sin tarjeta, y EF Core funciona igual cambiando solo el proveedor |
+
+#### Qué se hizo
+- **Proveedor de EF Core:** `Microsoft.EntityFrameworkCore.SqlServer` → **`Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4** (el 11.x no es compatible con net10). Se quitó `System.Security.Cryptography.Pkcs` (solo hacía falta por SqlClient). `Program.cs`: `UseNpgsql(...)` y el interruptor `Npgsql.EnableLegacyTimestampBehavior` (el proyecto usa `DateTime.Now`; así se guardan como `timestamp` sin zona, igual que antes).
+- **Migraciones regeneradas:** las de SQL Server no sirven en PostgreSQL (tipos `nvarchar`, `IDENTITY`, etc.). Se borraron y se creó **una sola**: `InitialCreatePostgres` (18 tablas). Al final agrega un bloque `REVOKE` que quita todo permiso a los roles `anon` y `authenticated` de Supabase: así **nadie** puede leer las tablas con la API pública de Supabase; solo nuestra app, que entra con el usuario de la base.
+- **Búsqueda sin distinguir mayúsculas:** PostgreSQL compara con mayúsculas, SQL Server no. La búsqueda de la auditoría usa `EF.Functions.ILike`.
+- **Documentos en Supabase Storage:** `Services/DocumentStorage.cs` ahora sube, lee y borra con la API REST de Storage usando `HttpClient` (sin paquetes extra), en el bucket **privado** `documentos`, ruta `{UserId}/{guid}.pdf`. Las mismas reglas: PDF/JPG/PNG ≤ 5 MB, firma de bytes y nombre aleatorio. Los archivos solo se ven a través de nuestros controladores (dueño o asesor). Si no hay llaves configuradas, sigue guardando en `App_Data/uploads` (respaldo).
+- **Secretos fuera del repositorio:** el repo es público, así que `appsettings.json` tiene los valores vacíos. La cadena de conexión y la llave secreta se guardan con **`dotnet user-secrets`** (`UserSecretsId` en el `.csproj`), en el perfil de Windows de cada integrante. Si falta la cadena, la app muestra un mensaje en español con el comando a ejecutar.
+- **Proyecto Supabase:** `ruta-europa` (ref `gwnpkataqskvlyqyzwrj`, región us-west-2), conexión por **Session pooler** (puerto 5432, compatible con IPv4).
+
+#### Archivos
+| Archivo | Cambio |
+|---|---|
+| `RutaEuropa.csproj` | Npgsql 10.0.4 en lugar de SqlServer + Pkcs; `UserSecretsId` |
+| `Program.cs` | `UseNpgsql`, interruptor de fechas, mensaje si falta la cadena, `AddHttpClient<DocumentStorage>` |
+| `appsettings.json` | Cadena vacía + sección `Supabase` (Url, ServiceRoleKey vacíos; Bucket `documentos`) |
+| `Services/DocumentStorage.cs` | Reescrito: Supabase Storage o disco; métodos `async` |
+| `Controllers/ChecklistController.cs`, `ReviewsController.cs` | Leen y borran archivos con `await` |
+| `Controllers/AdminController.cs` | `ILike` en la búsqueda de auditoría |
+| `Migrations/20261203040441_InitialCreatePostgres.cs` | Única migración (18 tablas + `REVOKE` a `anon`/`authenticated`) |
+
+#### Comandos
+```powershell
+dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL --version 10.0.4
+dotnet ef migrations add InitialCreatePostgres --configuration Release
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=aws-1-us-west-2.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<...>;SSL Mode=Require"
+dotnet user-secrets set "Supabase:Url" "https://<ref>.supabase.co"
+dotnet user-secrets set "Supabase:ServiceRoleKey" "<secret key>"
+dotnet ef database update --configuration Release     # creó las 18 tablas en Supabase
+dotnet run --launch-profile http --configuration Release   # el seeder cargó roles, usuarios demo y catálogo
+```
+
+#### Cómo comprobarlo
+1. `dotnet run --launch-profile http` → http://localhost:5073 → entrar con los usuarios demo.
+2. Supabase → **Table Editor**: se ven las tablas (`Users`, `Courses`, …) con los datos del seeder.
+3. Como estudiante, subir un PDF en "Plan de viaje y documentos" → Supabase → **Storage → documentos → {UserId}/**: aparece el archivo. Abrirlo desde la app funciona; el bucket es privado (no hay enlace público).
+
+#### Resultados de la verificación
+- Build: **0 errores, 0 advertencias**. `database update`: OK. La app arranca y la portada responde 200.
+- Consultas directas a Supabase: 19 tablas (18 + `__EFMigrationsHistory`); `anon`/`authenticated` con **0 permisos** sobre las tablas; bucket `documentos` **privado**; el PDF de la prueba está en Storage y su registro en `UserRequirementProgress`.
+- Suite del Sprint 7 contra Supabase: **49/51 en la primera corrida**. Las 2 fallas (T25, T26) eran un error del **script**: la expresión `[0-9]*$` no capturaba el id del costo porque la línea termina en comillas, y se enviaba un valor vacío. Se corrigió (`grep -oE '[0-9]+'`). Repetido a mano con el curso 1 y transporte: **€ 13,730.00** y "En tiempo real" ✔. Las corridas siguientes fallan en casos que suponen una base recién creada (Lucía ya con documentos aprobados, cursos de prueba creados), no por la migración.
+
+#### Errores
+- `Npgsql.EntityFrameworkCore.PostgreSQL` 11.0.0 no instala en net10 → se fijó 10.0.4.
+- 97 errores de compilación por las migraciones viejas de SQL Server → se eliminaron.
+- `dotnet ef migrations add` necesita una cadena aunque no se conecte → se pasó una ficticia por variable de entorno solo para generar.
+- El interruptor "Automatically expose new tables" de la Data API de Supabase no quedaba guardado → se resolvió con el `REVOKE` dentro de la migración (más seguro: queda en el código).
+
+#### Pendientes
+- La base de Supabase tiene algunos usuarios y cursos creados por las pruebas automáticas (correos `s7…@rutaeuropa.test`). Se pueden dejar o limpiar antes de la presentación (requiere confirmación).
+- Cada integrante debe configurar sus `user-secrets` una vez (README).
+
+---
+
+
+### Mejora — Inicio de sesión en dos pasos con huella o contraseña (estilo Teams)
+**Fecha:** 3-dic-2026 · **Pedido del equipo:** "como en Teams: pones tu correo y luego puedes poner tu huella (escaneando un QR con el teléfono) o, si no quieres, tu contraseña".
+
+#### Qué se hizo
+- **Paso 1:** el login pide solo el **correo** → *Siguiente* (`POST /Access/LoginEmail`).
+- **Paso 2:** si esa cuenta tiene huella registrada, se abre sola la ventana de la huella (**"Usar mi huella"**) y debajo está **"Usar mi contraseña en su lugar"**. Si no tiene huella, pide la contraseña directamente. Un correo **inexistente se ve igual** que una cuenta sin huella: no se revela quién está registrado. Si la contraseña es incorrecta, se queda en el paso 2 con el correo escrito y el enlace *Cambiar*.
+- **Huella con el celular (QR):** en *Seguridad* hay dos botones: **"💻 En esta computadora"** (`authenticatorAttachment: platform`, Windows Hello) y **"📱 Con mi celular (QR)"** (`cross-platform` + `hints: ["hybrid"]`): el navegador muestra un QR, se escanea con la cámara del celular y se pone la huella en el celular. La llave queda guardada en el administrador de contraseñas de **Google** (Android) o en el llavero de **Apple** (iPhone), así que la próxima vez se entra igual: correo → QR → huella. Es el mismo estándar (WebAuthn, transporte *hybrid*) que usan Microsoft/Teams y Google; no hizo falta código nuevo de criptografía.
+- **Invitación:** quien entra con contraseña y aún no tiene huella ve una vez el aviso *"¿Quieres entrar más rápido? Activar huella / Ahora no"* (`TempData["OfferPasskey"]`).
+- Se mantiene el enlace pequeño *"Entrar con una llave de acceso sin escribir el correo"*.
+
+#### Archivos
+| Archivo | Cambio |
+|---|---|
+| `Controllers/AccessController.cs` | Acción `LoginEmail` (paso 1); el POST de `Login` vuelve al paso 2 si hay error; invitación tras entrar |
+| `Models/ViewModels/LoginViewModel.cs` | `Step` y `HasPasskey` (con `[BindNever]`: los decide el servidor) |
+| `Views/Access/Login.cshtml` | Reescrita en dos pasos; cambio huella ↔ contraseña sin recargar |
+| `Controllers/SecurityController.cs` | `RegisterOptions(mode)`: `device` o `phone` |
+| `Views/Security/Index.cshtml`, `wwwroot/js/webauthn.js` | Dos botones de registro; `hints`; mensaje si la PC no tiene lector |
+| `Views/Shared/_Alerts.cshtml` | Aviso "Activar huella / Ahora no" |
+
+#### Cómo comprobarlo
+1. `/Access/Login` → escribir `estudiante@rutaeuropa.test` → *Siguiente* → pide contraseña (aún sin huella) → entrar → aparece *"Activar huella"*.
+2. *Seguridad* → **📱 Con mi celular (QR)** → escanear el QR con el celular → poner la huella.
+3. Cerrar sesión → correo → *Siguiente* → se abre la ventana de la huella → elegir el celular/QR → huella → entra. *"Usar mi contraseña en su lugar"* sigue funcionando.
+
+#### Resultados
+- Build 0/0. Lector simulado (`emu.cs`): **40/40**. A los 30 casos anteriores se suman 10 nuevos: paso 2 sin y con huella, correo inexistente igual que sin huella, correo inválido, opciones *platform* vs *cross-platform + hybrid*, contraseña mala se queda en el paso 2, invitación una sola vez y **limpieza de las huellas de prueba** (la base de Supabase es compartida).
+- Probado en el puerto 5080 porque Visual Studio tenía la app abierta en el 5073.
+- **Pendiente manual:** probar el QR con un celular real (necesita Bluetooth encendido en la PC y en el celular).
+
+---
+
 ## Anexos
 
 ### A. Usuarios de prueba (SOLO DESARROLLO)
@@ -1687,7 +1996,9 @@ Al terminar se borraron los datos de prueba: el curso y el asesor de prueba, los
 | Admin | `admin@rutaeuropa.test` | `Admin123!` |
 | Student | `estudiante@rutaeuropa.test` | `Estudiante123!` |
 | Student (Lucía) | `estudiante2@rutaeuropa.test` | `Estudiante123!` |
-| Advisor (asesora) | `asesor@rutaeuropa.test` | `Asesor123!` |
+| Advisor (asesora, en turno) | `asesor@rutaeuropa.test` | `Asesor123!` |
+| Advisor (asesor, en turno) | `asesor2@rutaeuropa.test` | `Asesor123!` |
+| Advisor (asesora, fuera de turno) | `asesor3@rutaeuropa.test` | `Asesor123!` |
 
 - **Estudiante Demo**: perfil parcial (Cochabamba, estudiante universitario, 25 semanas), ideal para mostrar cómo se completa el perfil. Tiene una consulta de ejemplo al asesor.
 - **Lucía Demo**: 22 años (antes 16; cambió con la regla "solo mayores de 18"), con rechazo de visa previo y **planea trabajar con 12 semanas**: muestra el requisito condicional por rechazo y el **aviso de semanas mínimas**.
@@ -1755,12 +2066,30 @@ Al terminar se borraron los datos de prueba: el curso y el asesor de prueba, los
 | **multipart/form-data** | Tipo de formulario necesario para enviar archivos. |
 | **XSS** | Ataque que mete código en un texto para que se ejecute en la pantalla de otro; se evita mostrando todo como texto. |
 | **Principio de mínimo privilegio** | Cada usuario accede solo a lo que necesita para su trabajo. |
+| **WebAuthn / passkey** | Estándar para entrar con huella, rostro o PIN del dispositivo: el dispositivo firma un desafío con una llave privada que nunca sale de él. |
+| **Llave pública / privada** | Par de llaves: lo que firma la privada solo lo puede comprobar la pública. El servidor guarda solo la pública. |
+| **Desafío (challenge)** | Número aleatorio de un solo uso que el dispositivo debe firmar; evita que se reutilice una firma vieja. |
+| **Verificación escalonada (step-up)** | Pedir una verificación extra (la huella) antes de acciones críticas, válida por un tiempo (30 minutos). |
+| **Filtro de acción** | Código que ASP.NET ejecuta antes de una acción; se usa como atributo, p. ej. `[RequireRecentVerification]`. |
+| **Dólar paralelo** | Tipo de cambio real del mercado (≈ 12 Bs/USD), distinto del oficial (≈ 6,96). |
+| **Caché** | Guardar un resultado un rato para no volver a calcularlo o pedirlo (el tipo de cambio se guarda 10 minutos). |
 
 ### C. Cómo correr el proyecto desde cero
-1. Requisitos: .NET SDK 10, SQL Server LocalDB (viene con Visual Studio), herramienta `dotnet-ef`.
-2. `dotnet tool install --global dotnet-ef --version 10.0.*` (una sola vez).
-3. En la carpeta raíz: `dotnet build`.
-4. `dotnet ef database update --project RutaEuropa` → crea la BD `DBRutaEuropa` con todas las tablas.
-5. `dotnet run --project RutaEuropa --launch-profile http` → abrir `http://localhost:5073`.
-6. Entrar con las cuentas del Anexo A (estudiante, Lucía, asesora y Admin).
-7. Alternativa en otra PC: `git clone https://github.com/Stif-creator/RutaEuropa.git` y seguir desde el paso 2.
+1. Requisitos: .NET SDK 10, herramienta `dotnet-ef` (`dotnet tool install --global dotnet-ef --version 10.0.*`), internet y acceso al proyecto `ruta-europa` de Supabase.
+2. `git clone https://github.com/Stif-creator/RutaEuropa.git` → `cd RutaEuropa\RutaEuropa`.
+3. Guardar los 3 secretos con `dotnet user-secrets set` (cadena del Session pooler, `Supabase:Url`, `Supabase:ServiceRoleKey`); ver README.
+4. `dotnet ef database update` → solo si la base de Supabase está vacía (crea las 18 tablas).
+5. `dotnet run --launch-profile http` → abrir `http://localhost:5073`.
+6. Entrar con las cuentas del Anexo A.
+
+### D. Limitaciones conocidas y trabajo futuro
+- **Alcance:** solo Bolivia → Irlanda y cursos de inglés. *Futuro:* otros países y tipos de viaje (el modelo ya separa catálogo, requisitos y fuentes).
+- **Datos de ejemplo:** montos y requisitos sembrados están "SIN VERIFICAR"; el equipo debe cargar los reales con su fuente y fecha antes de usarlo con estudiantes.
+- **Tipo de cambio:** depende de APIs públicas gratuitas (CriptoYa, Binance P2P, Frankfurter); si cambian o caen, se usa el respaldo manual. Es una referencia del mercado, no una cotización oficial.
+- **Chat:** se actualiza por sondeo cada 5 s (no WebSockets); todos los asesores ven todas las conversaciones. *Futuro:* SignalR y asignar estudiantes a asesores.
+- **Notificaciones:** solo dentro de la app. *Futuro:* correo / WhatsApp.
+- **Biometría:** la verificación del dispositivo usa `attestation: "none"` (no se valida el fabricante del lector), como hacen la mayoría de sitios con passkeys. Necesita https o `localhost` y un dispositivo con huella, rostro, Windows Hello o un celular por QR. La ventana de 30 minutos vive en la cookie (cerrar sesión la termina).
+- **Archivos:** en Supabase Storage (bucket privado, 1 GB gratis). *Futuro:* antivirus para los archivos subidos.
+- **Nube gratuita:** el plan gratis de Supabase pausa el proyecto tras 7 días sin uso (se reactiva desde el panel) y no incluye copias de seguridad descargables.
+- **Tabla `UserDocuments`:** en desuso desde el bloque 2; se puede eliminar en una migración futura.
+- **App móvil:** no hay; la web es responsive.

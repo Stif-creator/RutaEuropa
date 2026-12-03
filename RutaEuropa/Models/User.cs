@@ -34,6 +34,11 @@ namespace RutaEuropa.Models
         [Display(Name = "Activo")]
         public bool IsActive { get; set; } = true;
 
+        // Solo para asesores: true = está en su turno de trabajo y atiende el chat grupal.
+        // Cada asesor lo cambia desde su panel ("Entrar en turno" / "Salir de turno").
+        [Display(Name = "En turno")]
+        public bool IsOnDuty { get; set; }
+
         // 1–1 con su perfil de estudiante
         public StudentProfile? StudentProfile { get; set; }
 

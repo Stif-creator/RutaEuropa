@@ -1,6 +1,13 @@
 @model RutaEuropa.Models.ViewModels.LoginViewModel
 @{
     ViewData["Title"] = "Iniciar sesión";
+    // Login en dos pasos, como Teams:
+    //  1) "email": solo el correo → Siguiente.
+    //  2) "method": si la cuenta tiene huella → "Usar mi huella" (con la PC o escaneando un QR con el celular)
+    //     y, debajo, "Usar mi contraseña en su lugar". Si no tiene huella → se pide la contraseña.
+    bool methodStep = Model.Step == "method";
+    bool hasErrors = !ViewData.ModelState.IsValid;
+    bool showPassword = !Model.HasPasskey || hasErrors;   // con error de contraseña se muestra directo
 }
 
 <div class="row justify-content-center">
@@ -9,24 +16,67 @@
             <div class="card-body p-4">
                 <h1 class="h3 mb-3 text-center">Iniciar sesión</h1>
 
-                <form asp-action="Login" method="post">
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-                    <input type="hidden" asp-for="ReturnUrl" />
+                @if (!methodStep)
+                {
+                    @* ---------- PASO 1: correo ---------- *@
+                    <form asp-action="LoginEmail" method="post">
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" autocomplete="username webauthn" autofocus placeholder="tucorreo@ejemplo.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Siguiente</button>
+                    </form>
 
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
-                        <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
-                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    <div class="text-center mt-3 small">
+                        <button type="button" id="biometricLogin" class="btn btn-link btn-sm p-0">👆 Entrar con una llave de acceso sin escribir el correo</button>
+                        <div id="biometricStatus" class="small text-muted mt-1" aria-live="polite"></div>
+                    </div>
+                }
+                else
+                {
+                    @* ---------- PASO 2: huella o contraseña ---------- *@
+                    <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 mb-3 bg-light">
+                        <span class="text-truncate">👤 <strong>@Model.Email</strong></span>
+                        <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl" class="small">Cambiar</a>
                     </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                        <span asp-validation-for="Password" class="text-danger small"></span>
-                    </div>
+                    @if (Model.HasPasskey)
+                    {
+                        <div id="passkeyBlock" class="text-center @(hasErrors ? "d-none" : "")">
+                            <div class="display-6 mb-2" aria-hidden="true">👆</div>
+                            <p class="mb-2">Confirma que eres tú con tu <strong>huella</strong>, tu rostro o el PIN del dispositivo.</p>
+                            @Html.AntiForgeryToken()
+                            <button type="button" id="biometricLogin" class="btn btn-primary w-100">Usar mi huella</button>
+                            <div id="biometricStatus" class="small text-muted mt-2" aria-live="polite">
+                                ¿Tu PC no tiene lector de huella? En la ventana que aparece elige <strong>“Usar un teléfono”</strong>
+                                y escanea el código QR con la cámara de tu celular; luego pon tu huella en el celular.
+                            </div>
+                            <button type="button" id="showPassword" class="btn btn-link btn-sm mt-2">Usar mi contraseña en su lugar</button>
+                        </div>
+                    }
 
-                    <button type="submit" class="btn btn-primary w-100">Entrar</button>
-                </form>
+                    <form asp-action="Login" method="post" id="passwordBlock" class="@(showPassword ? "" : "d-none")">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <input type="hidden" asp-for="Email" />
+                        <div class="mb-3">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="current-password" autofocus="@showPassword" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Entrar</button>
+                        @if (Model.HasPasskey)
+                        {
+                            <button type="button" id="showPasskey" class="btn btn-link btn-sm w-100 mt-2">👆 Usar mi huella en su lugar</button>
+                        }
+                        else
+                        {
+                            <p class="small text-muted mt-3 mb-0">💡 Después de entrar puedes activar el inicio con <strong>huella</strong> (en esta PC o con tu celular) desde <em>Seguridad</em>.</p>
+                        }
+                    </form>
+                }
 
                 <p class="text-center mt-3 mb-0">
                     ¿No tienes cuenta? <a asp-action="Register">Regístrate</a>
@@ -38,4 +88,30 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/webauthn.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var email = @Json.Serialize(methodStep ? Model.Email : null);
+            var button = document.getElementById('biometricLogin');
+            RutaWebAuthn.bind(button, document.getElementById('biometricStatus'),
+                function () { return RutaWebAuthn.login(email); });
+
+            // Cambiar entre "huella" y "contraseña" sin recargar la página.
+            var passkeyBlock = document.getElementById('passkeyBlock'), passwordBlock = document.getElementById('passwordBlock');
+            function show(passkey) {
+                if (!passkeyBlock || !passwordBlock) return;
+                passkeyBlock.classList.toggle('d-none', !passkey);
+                passwordBlock.classList.toggle('d-none', passkey);
+                if (!passkey) document.getElementById('Password').focus();
+            }
+            var sp = document.getElementById('showPassword'); if (sp) sp.addEventListener('click', function () { show(false); });
+            var sk = document.getElementById('showPasskey'); if (sk) sk.addEventListener('click', function () { show(true); });
+
+            // Como Teams: si la cuenta tiene huella, se pide apenas se abre el paso 2.
+            @if (methodStep && Model.HasPasskey && !hasErrors)
+            {
+                <text>if (RutaWebAuthn.supported && button) button.click();</text>
+            }
+        })();
+    </script>
 }

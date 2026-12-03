@@ -1,0 +1,53 @@
+@{
+    ViewData["Title"] = "Confirmar identidad";
+    string returnUrl = (string)ViewBag.ReturnUrl;
+    bool hasCredentials = (bool)ViewBag.HasCredentials;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="re-card text-center p-4">
+            <div class="display-4">🔐</div>
+            <h1 class="page-title mb-2">Confirma que eres tú</h1>
+            <p class="text-muted">
+                Vas a hacer cambios importantes. Pon tu huella (o usa Windows Hello / tu celular).
+                Después tendrás <strong>30 minutos</strong> para trabajar sin que te la vuelva a pedir.
+            </p>
+
+            @Html.AntiForgeryToken()
+            @if (hasCredentials)
+            {
+                <button type="button" id="verifyBtn" class="btn btn-primary btn-lg">👆 Verificar con mi huella</button>
+                <div id="verifyStatus" class="small text-muted mt-2" aria-live="polite"></div>
+            }
+            else
+            {
+                <div class="alert alert-warning small text-start">
+                    Todavía <strong>no registraste ninguna huella</strong>. Puedes confirmar con tu contraseña por esta vez, pero te
+                    recomendamos <a asp-action="Index">registrar tu huella en Seguridad</a> (es más seguro y más rápido).
+                </div>
+                <form asp-action="VerifyPassword" method="post" class="text-start">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <label for="password" class="form-label">Contraseña</label>
+                    <input type="password" id="password" name="password" class="form-control mb-2" autocomplete="current-password" required />
+                    <button type="submit" class="btn btn-primary w-100">Confirmar con contraseña</button>
+                </form>
+            }
+
+            <div class="mt-3">
+                <a href="@returnUrl" class="small">Cancelar y volver</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @if (hasCredentials)
+    {
+        <script src="~/js/webauthn.js" asp-append-version="true"></script>
+        <script>
+            RutaWebAuthn.bind(document.getElementById('verifyBtn'), document.getElementById('verifyStatus'),
+                function () { return RutaWebAuthn.verify('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(returnUrl))'); });
+        </script>
+    }
+}

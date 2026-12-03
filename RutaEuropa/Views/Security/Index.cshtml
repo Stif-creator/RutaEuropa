@@ -1,0 +1,100 @@
+@model List<RutaEuropa.Models.UserCredential>
+@using RutaEuropa.Services
+@{
+    ViewData["Title"] = "Seguridad";
+    bool needsStepUp = StepUp.AppliesTo(User);
+    bool fresh = StepUp.IsFresh(User, out var remaining);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Seguridad: huella y llaves de acceso</h1>
+        <p class="page-subtitle">Registra la huella (o el rostro / Windows Hello) de tus dispositivos para entrar sin contraseña@(needsStepUp ? " y para confirmar los cambios importantes" : "").</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="re-card h-100">
+            <h2 class="h5">📱 Mis dispositivos</h2>
+            @if (!Model.Any())
+            {
+                <p class="text-muted">Todavía no registraste ningún dispositivo.</p>
+            }
+            else
+            {
+                <ul class="list-group mb-3">
+                    @foreach (var c in Model)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="fw-semibold">👆 @c.DeviceName</div>
+                                <div class="small text-muted">
+                                    Registrado el @c.CreatedAt.ToString("dd/MM/yyyy HH:mm") ·
+                                    @(c.LastUsedAt.HasValue ? "último uso " + c.LastUsedAt.Value.ToString("dd/MM/yyyy HH:mm") : "sin usar todavía") ·
+                                    @(c.Algorithm == WebAuthnService.Es256 ? "ES256" : "RS256")
+                                </div>
+                            </div>
+                            <form asp-action="Delete" asp-route-id="@c.UserCredentialId" method="post"
+                                  onsubmit="return confirm('¿Quitar este dispositivo? Ya no podrás entrar con su huella.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <h3 class="h6 mt-3">Agregar una huella</h3>
+            @Html.AntiForgeryToken()
+            <input id="deviceName" class="form-control mb-2" maxlength="100" placeholder="Nombre (ej.: Mi laptop, Mi celular Samsung)" aria-label="Nombre del dispositivo" />
+            <div class="row g-2">
+                <div class="col-sm-6">
+                    <button type="button" id="registerDevice" class="btn btn-primary w-100 h-100">💻 En esta computadora<br /><span class="small fw-normal">Huella, rostro o PIN de Windows Hello</span></button>
+                </div>
+                <div class="col-sm-6">
+                    <button type="button" id="registerPhone" class="btn btn-outline-primary w-100 h-100">📱 Con mi celular (QR)<br /><span class="small fw-normal">Escaneas un código y pones tu huella en el celular</span></button>
+                </div>
+            </div>
+            <div id="registerStatus" class="small text-muted mt-2" aria-live="polite">
+                Con el celular: aparece un código QR → ábrelo con la cámara del teléfono (Android o iPhone, con Bluetooth encendido) → pon tu huella.
+                La llave queda guardada en tu cuenta de Google (Android) o de Apple (iPhone), y la próxima vez entras igual: escaneas el QR y pones el dedo.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="re-card h-100">
+            <h2 class="h5">🔐 ¿Cómo funciona?</h2>
+            <ul class="small mb-3">
+                <li>Tu huella <strong>nunca sale de tu dispositivo</strong>: el teléfono o la PC guardan una llave secreta que solo se abre con tu dedo.</li>
+                <li>El sistema guarda solo una <strong>llave pública</strong> y comprueba una firma digital cada vez que entras.</li>
+                <li>Es el mismo estándar que usan Google, Microsoft y los bancos (<em>WebAuthn / passkeys</em>).</li>
+            </ul>
+            @if (needsStepUp)
+            {
+                <div class="alert @(fresh ? "alert-success" : "alert-warning") small mb-0">
+                    @if (fresh)
+                    {
+                        <span>✔ Estás <strong>verificado</strong>: puedes hacer cambios durante <strong>@((int)Math.Ceiling(remaining.TotalMinutes)) min</strong> más.</span>
+                    }
+                    else
+                    {
+                        <span>🔒 Para hacer cambios (catálogo, configuración, usuarios, revisión de documentos) se te pedirá la huella. Después tienes <strong>30 minutos</strong>.</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/webauthn.js" asp-append-version="true"></script>
+    <script>
+        var status = document.getElementById('registerStatus');
+        function name(fallback) { return document.getElementById('deviceName').value || fallback; }
+        RutaWebAuthn.bind(document.getElementById('registerDevice'), status,
+            function () { return RutaWebAuthn.register(name('Mi computadora'), 'device'); });
+        RutaWebAuthn.bind(document.getElementById('registerPhone'), status,
+            function () { return RutaWebAuthn.register(name('Mi celular'), 'phone'); });
+    </script>
+}

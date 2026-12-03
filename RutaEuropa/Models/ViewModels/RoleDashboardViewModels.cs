@@ -11,6 +11,17 @@ namespace RutaEuropa.Models.ViewModels
         public int ActiveStudents { get; set; }
         public List<AdvisorPendingItem> OldestPendingDocuments { get; set; } = new();
         public List<AdvisorPendingItem> StudentsWaitingReply { get; set; } = new();
+
+        // Turnos (chat grupal)
+        public bool IAmOnDuty { get; set; }
+        public List<AdvisorTeamMember> Team { get; set; } = new();
+    }
+
+    public class AdvisorTeamMember
+    {
+        public string FullName { get; set; } = string.Empty;
+        public bool IsOnDuty { get; set; }
+        public bool IsMe { get; set; }
     }
 
     public class AdvisorPendingItem

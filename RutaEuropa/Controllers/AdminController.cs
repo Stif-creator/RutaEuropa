@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Filters;
 using RutaEuropa.Models;
 using RutaEuropa.Models.Enums;
 using RutaEuropa.Models.ViewModels;
@@ -22,11 +23,13 @@ namespace RutaEuropa.Controllers
         private const int AuditPageSize = 50;
 
         private readonly AppDbContext _context;
+        private readonly ExchangeRateService _fx;
         private readonly PasswordHasher<User> _hasher = new();
 
-        public AdminController(AppDbContext context)
+        public AdminController(AppDbContext context, ExchangeRateService fx)
         {
             _context = context;
+            _fx = fx;
         }
 
         // GET: /Admin  → panel general: usuarios, documentos, chat, solicitudes, catálogo y actividad reciente.
@@ -39,7 +42,7 @@ namespace RutaEuropa.Controllers
                 StudentsActive = await _context.Users.CountAsync(u => u.IsActive && u.Rol!.RolName == DbSeeder.RoleStudent),
                 Advisors = await _context.Users.CountAsync(u => u.IsActive && u.Rol!.RolName == DbSeeder.RoleAdvisor),
                 NewStudents7d = await _context.Users.CountAsync(u => u.Rol!.RolName == DbSeeder.RoleStudent && u.CreatedAt >= since),
-                Logins7d = await _context.AuditLogs.CountAsync(a => a.Category == Auditor.Access && a.Action == "Inició sesión" && a.CreatedAt >= since),
+                Logins7d = await _context.AuditLogs.CountAsync(a => a.Category == Auditor.Access && a.Action.StartsWith("Inició sesión") && a.CreatedAt >= since),
                 FailedLogins7d = await _context.AuditLogs.CountAsync(a => a.Category == Auditor.Access && a.Action.StartsWith("Inicio de sesión fallido") && a.CreatedAt >= since),
 
                 // Trabajo de los asesores (solo números: el Admin no lee documentos ni mensajes)
@@ -77,37 +80,37 @@ namespace RutaEuropa.Controllers
             return View(model);
         }
 
-        // GET: /Admin/Settings  → tipo de cambio EUR → BOB.
+        // GET: /Admin/Settings  → tipo de cambio (automático en tiempo real o manual) y semanas mínimas.
+        [RequireRecentVerification]
         public async Task<IActionResult> Settings()
         {
-            var setting = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == EurToBobKey);
             var minWeeks = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == WorkPermissionRule.Key);
-            return View(new SettingsViewModel
+            var manual = await ExchangeRateService.GetManualAsync(_context);
+            return View(await FillLiveAsync(new SettingsViewModel
             {
-                EurToBobRate = await GetRateAsync(),
-                UpdatedAt = setting?.UpdatedAt,
+                ExchangeRateMode = await ExchangeRateService.GetModeAsync(_context),
+                EurToBobRate = manual?.EurToBob,
+                UpdatedAt = manual?.UpdatedAt,
                 MinWeeksForWorkPermission = await WorkPermissionRule.GetMinWeeksAsync(_context),
                 MinWeeksUpdatedAt = minWeeks?.UpdatedAt
-            });
+            }));
         }
 
         // POST: /Admin/Settings
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [RequireRecentVerification]
         public async Task<IActionResult> Settings(SettingsViewModel model)
         {
-            if (!ModelState.IsValid) return View(model);
+            string mode = model.ExchangeRateMode == ExchangeRateService.ModeManual ? ExchangeRateService.ModeManual : ExchangeRateService.ModeAuto;
+            if (mode == ExchangeRateService.ModeManual && model.EurToBobRate == null)
+                ModelState.AddModelError(nameof(model.EurToBobRate), "En modo manual indica el tipo de cambio.");
+            if (!ModelState.IsValid) return View(await FillLiveAsync(model));
 
-            var setting = await _context.AppSettings.FirstOrDefaultAsync(s => s.Key == EurToBobKey);
-            if (setting == null)
-            {
-                setting = new AppSetting { Key = EurToBobKey };
-                _context.AppSettings.Add(setting);
-            }
-
-            // Se guarda como texto con punto decimal (InvariantCulture), igual en cualquier PC.
-            setting.Value = model.EurToBobRate!.Value.ToString(CultureInfo.InvariantCulture);
-            setting.UpdatedAt = DateTime.Now;
+            await SaveSettingAsync(ExchangeRateService.ModeKey, mode);
+            // El valor manual se guarda aunque el modo sea automático: es el respaldo si internet falla.
+            if (model.EurToBobRate.HasValue)
+                await SaveSettingAsync(EurToBobKey, model.EurToBobRate.Value.ToString(CultureInfo.InvariantCulture));
 
             // Semanas mínimas para poder trabajar (se usa en el perfil y la calculadora).
             var minWeeks = await _context.AppSettings.FirstOrDefaultAsync(s => s.Key == WorkPermissionRule.Key);
@@ -124,7 +127,9 @@ namespace RutaEuropa.Controllers
             }
 
             Auditor.Add(_context, User, Auditor.Settings,
-                $"Cambió la configuración: 1 EUR = Bs. {model.EurToBobRate:0.00} · semanas mínimas para trabajar = {model.MinWeeksForWorkPermission}");
+                $"Cambió la configuración: tipo de cambio {(mode == ExchangeRateService.ModeAuto ? "automático (tiempo real)" : "manual")}" +
+                (model.EurToBobRate.HasValue ? $" · valor manual 1 EUR = Bs. {model.EurToBobRate:0.00}" : "") +
+                $" · semanas mínimas para trabajar = {model.MinWeeksForWorkPermission}");
             await _context.SaveChangesAsync();
 
             TempData["Success"] = "Configuración guardada. La calculadora y el perfil ya usan los nuevos valores.";
@@ -132,6 +137,7 @@ namespace RutaEuropa.Controllers
         }
 
         // GET: /Admin/Users  → lista de usuarios (solo lectura).
+        [RequireRecentVerification]
         public async Task<IActionResult> Users()
         {
             var users = await _context.Users
@@ -155,6 +161,7 @@ namespace RutaEuropa.Controllers
         // POST: /Admin/ToggleUserActive/5  → activa o desactiva una cuenta (no se borra).
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [RequireRecentVerification]
         public async Task<IActionResult> ToggleUserActive(int id)
         {
             int currentUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -180,6 +187,7 @@ namespace RutaEuropa.Controllers
         // ==================== Asesores ====================
 
         // GET: /Admin/CreateAdvisor  → el Admin crea las cuentas de los asesores (el registro público solo crea estudiantes).
+        [RequireRecentVerification]
         public IActionResult CreateAdvisor()
         {
             return View(new CreateAdvisorViewModel());
@@ -188,6 +196,7 @@ namespace RutaEuropa.Controllers
         // POST: /Admin/CreateAdvisor
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [RequireRecentVerification]
         public async Task<IActionResult> CreateAdvisor(CreateAdvisorViewModel model)
         {
             string email = model.Email.Trim().ToLowerInvariant();
@@ -249,6 +258,7 @@ namespace RutaEuropa.Controllers
         }
 
         // GET: /Admin/AuditCsv?...  → descarga los mismos registros filtrados en CSV (se abre con Excel).
+        [RequireRecentVerification]
         public async Task<IActionResult> AuditCsv(string? category, string? role, string? q, int days = 7)
         {
             var items = await FilterAudit(category, role, q, days)
@@ -273,23 +283,38 @@ namespace RutaEuropa.Controllers
             if (days > 0) query = query.Where(a => a.CreatedAt >= DateTime.Now.AddDays(-days));
             if (!string.IsNullOrWhiteSpace(category)) query = query.Where(a => a.Category == category);
             if (!string.IsNullOrWhiteSpace(role)) query = query.Where(a => a.Role == role);
-            if (!string.IsNullOrWhiteSpace(q)) query = query.Where(a => a.Action.Contains(q) || a.UserName.Contains(q));
+            // ILike = búsqueda SIN distinguir mayúsculas en PostgreSQL ("fallido" encuentra "Fallido").
+            if (!string.IsNullOrWhiteSpace(q)) query = query.Where(a => EF.Functions.ILike(a.Action, $"%{q}%") || EF.Functions.ILike(a.UserName, $"%{q}%"));
             return query;
         }
 
         // Evita que un ";" o un salto de línea rompan las columnas del CSV.
         private static string Csv(string text) => "\"" + text.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\"";
 
-        private async Task<decimal?> GetRateAsync()
+        // Cotización en vivo para mostrarla en la página de Configuración (aunque el modo sea manual).
+        private async Task<SettingsViewModel> FillLiveAsync(SettingsViewModel model)
         {
-            var setting = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == EurToBobKey);
-            if (setting != null
-                && decimal.TryParse(setting.Value.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal rate)
-                && rate > 0)
-            {
-                return rate;
-            }
-            return null;
+            model.Live = await _fx.GetLiveAsync();
+            return model;
         }
+
+        // Crea o actualiza un AppSetting (se guarda con el próximo SaveChangesAsync).
+        private async Task SaveSettingAsync(string key, string value)
+        {
+            var setting = await _context.AppSettings.FirstOrDefaultAsync(s => s.Key == key);
+            if (setting == null)
+            {
+                setting = new AppSetting { Key = key };
+                _context.AppSettings.Add(setting);
+            }
+            if (setting.Value != value)
+            {
+                setting.Value = value;
+                setting.UpdatedAt = DateTime.Now;
+            }
+        }
+
+        // Tipo de cambio que usa el sistema ahora (tiempo real o manual, con respaldo).
+        private async Task<decimal?> GetRateAsync() => (await _fx.GetAsync(_context))?.EurToBob;
     }
 }

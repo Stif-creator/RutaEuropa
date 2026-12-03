@@ -41,13 +41,21 @@ namespace RutaEuropa.Models.ViewModels
         public decimal? EurToBobRate { get; set; }
     }
 
-    // Formulario del tipo de cambio EUR → BOB.
+    // Formulario de Configuración: tipo de cambio (automático o manual) y semanas mínimas.
     public class SettingsViewModel
     {
-        [Required(ErrorMessage = "Indica el tipo de cambio.")]
+        // "auto" = en tiempo real desde internet; "manual" = el valor que escribe el Admin.
+        [Display(Name = "Modo del tipo de cambio")]
+        public string ExchangeRateMode { get; set; } = RutaEuropa.Services.ExchangeRateService.ModeAuto;
+
+        // En modo automático es el RESPALDO (si internet falla); en modo manual es el valor que se usa.
         [Range(typeof(decimal), "0.01", "1000", ErrorMessage = "El tipo de cambio debe estar entre 0.01 y 1000.")]
-        [Display(Name = "1 EUR equivale a (Bs.)")]
+        [Display(Name = "Valor manual: 1 EUR equivale a (Bs.)")]
         public decimal? EurToBobRate { get; set; }
+
+        // Cotización en vivo para mostrarla (no viene del formulario).
+        [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
+        public RutaEuropa.Services.ExchangeRateInfo? Live { get; set; }
 
         [Required(ErrorMessage = "Indica las semanas mínimas.")]
         [Range(1, 52, ErrorMessage = "Las semanas mínimas deben estar entre 1 y 52.")]

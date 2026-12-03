@@ -1,0 +1,23 @@
+@model RutaEuropa.Services.ExchangeRateInfo?
+@* Explica de dónde sale el equivalente en bolivianos (se muestra debajo de los totales). *@
+@if (Model != null)
+{
+    <div class="small text-muted mt-2">
+        💱 <strong>1 € ≈ Bs. @Model.EurToBob.ToString("N2")</strong>
+        @if (Model.UsdToBob.HasValue && Model.EurToUsd.HasValue)
+        {
+            <span>(1 USD ≈ Bs. @Model.UsdToBob.Value.ToString("N2") en el mercado paralelo · 1 € = @Model.EurToUsd.Value.ToString("0.0000") USD)</span>
+        }
+        <br />
+        @if (Model.IsLive)
+        {
+            <span class="badge bg-success-subtle text-success-emphasis">● En tiempo real</span>
+        }
+        else
+        {
+            <span class="badge text-bg-light border">Valor de respaldo</span>
+        }
+        <span>Fuente: @Model.Source · actualizado @Model.UpdatedAt.ToString("dd/MM/yyyy HH:mm").</span>
+        <span>Es una referencia: el tipo de cambio real depende de dónde cambies tu dinero.</span>
+    </div>
+}

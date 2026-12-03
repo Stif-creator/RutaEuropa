@@ -20,6 +20,11 @@
 - [Mejoras del equipo — Bloque 2](#mejoras-del-equipo--bloque-2-subir-cada-documento-y-que-el-asesor-lo-revise)
 - [Mejoras del equipo — Bloque 3](#mejoras-del-equipo--bloque-3-chatear-con-el-asesor-y-recibir-avisos)
 - [Mejoras del equipo — Bloque 4](#mejoras-del-equipo--bloque-4-tres-roles-el-panel-del-admin-y-la-auditoría)
+- [Mejoras del equipo — Bloque 5](#mejoras-del-equipo--bloque-5-dólar-real-chat-en-grupo-y-entrar-con-la-huella)
+- [Sprint 7 — Probar todo como lo haría la ingeniera](#sprint-7--probar-todo-como-lo-haría-la-ingeniera)
+- [Sprint 8 — Dejarlo listo para entregar](#sprint-8--dejarlo-listo-para-entregar)
+- [Migración a la nube — Supabase](#migración-a-la-nube--la-base-de-datos-y-los-pdf-en-supabase)
+- [Mejora — Entrar como en Teams](#mejora--entrar-como-en-teams-correo-y-luego-huella-o-contraseña)
 
 ---
 
@@ -478,9 +483,188 @@ R: Porque la auditoría debe decir *qué* pasó, no copiar datos sensibles. Si g
 **P3: ¿Por qué registraron cada acción a mano con `Auditor.Add` y no con algo automático?**
 R: Porque así se ve en el código exactamente qué se registra y con qué texto, y podemos explicarlo línea por línea. Una solución automática sería más corta, pero registraría cosas sin sentido para una persona y sería más difícil de entender.
 
+
+---
+
+## Mejoras del equipo — Bloque 5: dólar real, chat en grupo y entrar con la huella
+
+### 1. Qué construimos
+Tres cosas: el equivalente en bolivianos ahora usa el **dólar paralelo en tiempo real** (el que de verdad se consigue en Bolivia); el chat con los asesores funciona como un **grupo de WhatsApp** con turnos; y se puede **entrar con la huella**, que además el Admin y el asesor deben poner antes de hacer cambios importantes (y luego tienen 30 minutos).
+
+### 2. La analogía
+- **Tipo de cambio:** es como preguntar en la casa de cambio de la esquina en vez de mirar el número "oficial" de Google: el sistema consulta cada 10 minutos lo que se está pagando en el mercado.
+- **Chat grupal:** como el grupo de WhatsApp de una oficina de atención: el cliente escribe, lo ven todos los que están de turno y el que esté libre responde; todos ven quién contestó.
+- **Huella:** como desbloquear el celular con el dedo, pero para la web. La huella se queda en tu teléfono; la página solo recibe una "firma" que prueba que eras tú. Para cambios importantes es como la caja fuerte del banco: pones el dedo y tienes un rato para trabajar.
+
+### 3. Cómo explicarlo en 1 minuto
+> "El tipo de cambio oficial en Bolivia es casi 7 bolivianos por dólar, pero en la realidad nadie te cambia a ese precio. Por eso el sistema consulta en internet el dólar paralelo del mercado P2P de Binance, a través de la API pública de CriptoYa, y el cambio euro-dólar del Banco Central Europeo, y los multiplica. Guarda el resultado 10 minutos y, si no hay internet, usa el último dato o el valor manual del administrador. En el chat, cada asesor marca si está en turno; cuando un estudiante escribe, avisamos a los que están en turno, y todos ven la conversación completa y quién respondió. Y para la seguridad usamos WebAuthn, el estándar de las llaves de acceso: el teléfono o la PC guardan una llave secreta que solo se abre con la huella, y nosotros guardamos solo la llave pública para comprobar la firma. El administrador y el asesor deben poner la huella antes de cambiar precios, usuarios o revisar documentos, y después tienen 30 minutos."
+
+### 4. Qué mostrar en vivo
+1. **Calculadora** (estudiante) → debajo de los totales: "1 € ≈ Bs. 13,xx · ● En tiempo real" con la fuente.
+2. **Chat con mi asesor** → el grupo con los 3 asesores (punto verde = en turno) → escribir. En incógnito, `asesor2@…` ve el aviso y responde; vuelve a la ventana del estudiante: aparece la respuesta con el nombre de Carlos.
+3. **Seguridad** (menú del usuario) → **Registrar huella** (Windows Hello o celular). Cerrar sesión → **Entrar con huella**.
+4. Como **Admin** → **Cursos** → el sistema pide la huella → arriba aparece "🔓 Verificado · 30 min".
+
+### 5. Palabras clave
+- **Dólar paralelo** = el precio real del dólar en la calle (≈ 12 Bs), distinto del oficial (≈ 6,96).
+- **API** = una dirección de internet que devuelve datos para que los use otro programa (aquí, las cotizaciones).
+- **WebAuthn / passkey** = el estándar para entrar con huella, rostro o PIN sin enviar la huella.
+- **Llave pública** = la parte "que se puede mostrar" de un par de llaves; sirve para comprobar firmas.
+- **Desafío** = un número al azar que el teléfono firma una sola vez (así una firma vieja no sirve).
+- **Verificación de 30 minutos** = después de poner la huella, el Admin o el asesor pueden hacer cambios media hora sin volver a ponerla.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Guardan la huella en la base de datos?**
+R: No. La huella nunca sale del teléfono o la PC. Guardamos solo una llave pública y comprobamos una firma digital. Aunque alguien robara la base, no tendría ninguna huella.
+
+**P2: ¿El tipo de cambio que muestran es oficial?**
+R: No, y lo decimos en pantalla: es una referencia del mercado paralelo (Binance P2P) que es lo que realmente se paga en Bolivia. El administrador puede ponerlo en modo manual si prefiere un valor fijo.
+
+**P3: ¿Por qué hicieron la huella con WebAuthn y no con un lector de huellas conectado a la PC?**
+R: Porque WebAuthn funciona con lo que la gente ya tiene (celular, Windows Hello), es el estándar de Google, Microsoft y los bancos, y es más seguro: el servidor nunca toca la huella. Un lector propio obligaría a instalar programas y a guardar datos biométricos, que es justo lo que no se debe hacer.
+
+---
+
+## Sprint 7 — Probar todo como lo haría la ingeniera
+
+### 1. Qué construimos
+Una **lista de pruebas** (matriz) que recorre todo el sistema: registro, login, roles, perfil, calculadora, presupuestos, documentos, chat, administración, auditoría y la huella. Se ejecutaron automáticamente y todas pasaron.
+
+### 2. La analogía
+Es como la **revisión técnica de un auto** antes de un viaje: una lista de puntos (frenos, luces, llantas) que se revisan uno por uno y se marcan ✅ o ❌.
+
+### 3. Cómo explicarlo en 1 minuto
+> "En el Sprint 7 escribimos 51 pruebas con un caso, unos pasos, el resultado esperado y el obtenido. Por ejemplo: que la calculadora dé exactamente 12.980 euros a pagar en 25 semanas y 4.000 de fondos por separado; que si un estudiante cambia el número de un presupuesto en la dirección vea un error 404 y no el presupuesto de otro; que borrar un curso en uso lo desactive. Además probamos la huella con un 'lector simulado' que intenta ataques, como reutilizar una firma, y todos se rechazan. Todo pasó. Lo único que queda manual es probarlo en otro navegador y con una huella real."
+
+### 4. Qué mostrar en vivo
+1. Abrir `docs/BITACORA_DESARROLLO.md` → **Sprint 7** → mostrar la **matriz** (ID, caso, esperado, obtenido, estado).
+2. Elegir un caso y repetirlo en vivo, por ejemplo **T29**: entrar como Lucía y escribir `/Budget/Details/1` → error 404.
+
+### 5. Palabras clave
+- **Prueba funcional** = comprobar que una función hace lo que debe, desde el punto de vista del usuario.
+- **Matriz de pruebas** = la tabla con todos los casos y su resultado.
+- **Regresión** = volver a probar todo para confirmar que lo nuevo no rompió lo anterior.
+- **Caso límite** = probar los extremos (1 semana, 52 semanas, 53 semanas).
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Cómo probaron la huella si no tienen un lector en todas las PC?**
+R: Con un programa en C# que hace lo mismo que un teléfono: crea las llaves y firma. Así probamos 30 casos, incluidos ataques. La prueba con huella real la hacemos en la PC de la presentación.
+
+**P2: ¿Encontraron errores?**
+R: Durante el desarrollo sí (por ejemplo, la auditoría del catálogo no se guardaba y el chat desplazaba la página) y los corregimos; están anotados en la bitácora. En la prueba final pasaron los 51 casos.
+
+**P3: ¿Por qué automatizaron las pruebas en vez de probar a mano?**
+R: Porque se pueden repetir en un minuto cada vez que cambiamos algo, y no se olvida ningún caso. A mano solo dejamos lo que necesita una persona: otro navegador y la huella real.
+
+---
+
+## Sprint 8 — Dejarlo listo para entregar
+
+### 1. Qué construimos
+Limpiamos el código, escribimos el **README** (cómo instalar y correr el proyecto), el **guion de la presentación** con preguntas probables y quién explica qué, y completamos la bitácora con las limitaciones y el trabajo futuro.
+
+### 2. La analogía
+Es como **entregar un departamento**: limpiarlo, dejar el manual de los electrodomésticos (README) y ensayar qué le vas a decir al nuevo dueño (guion).
+
+### 3. Cómo explicarlo en 1 minuto
+> "En el último sprint dejamos el proyecto listo para que cualquiera lo instale con cuatro comandos del README: clonar, crear la base con la migración y ejecutar. Preparamos el guion de la demo con el orden de las pantallas y qué dice cada uno, y una lista de preguntas probables. La bitácora tiene todo: alcance, modelo de datos, cada sprint con sus pruebas y errores, y las limitaciones honestas, como que el tipo de cambio depende de APIs públicas o que el chat se actualiza cada 5 segundos."
+
+### 4. Qué mostrar en vivo
+1. Abrir **README.md** en GitHub (se ve formateado).
+2. Abrir **docs/GUION_PRESENTACION.md** y mostrar la tabla del guion.
+
+### 5. Palabras clave
+- **README** = el archivo de "léeme" que explica qué es el proyecto y cómo correrlo.
+- **Limitaciones** = lo que el sistema no hace o hace de forma simple, dicho con honestidad.
+- **Trabajo futuro** = mejoras que dejamos planteadas para una siguiente versión.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Cómo lo instalo en mi computadora?**
+R: Con el README: instalar .NET 10 y la herramienta `dotnet-ef`, clonar el repositorio, `dotnet ef database update` y `dotnet run`. El sistema crea solo los usuarios demo.
+
+**P2: ¿Qué le falta al sistema?**
+R: Está en el anexo D de la bitácora: otros países, notificaciones por correo, chat con WebSockets, asignar estudiantes a un asesor concreto y guardar archivos en la nube.
+
+**P3: ¿Por qué documentaron tanto?**
+R: Porque así cualquiera del equipo (o la ingeniera) puede entender cada decisión y repetir cada prueba. La bitácora también nos sirvió para no perder el hilo entre computadoras.
+
+
+---
+
+## Migración a la nube — la base de datos y los PDF en Supabase
+
+### 1. Qué construimos
+Pasamos la base de datos de la PC (LocalDB) a la **nube**, a un PostgreSQL gratis en **Supabase**, y los documentos que suben los estudiantes ahora se guardan en **Supabase Storage**. El sistema funciona igual, pero todos usan los mismos datos desde cualquier computadora.
+
+### 2. La analogía
+Antes cada uno tenía su **cuaderno** en la mochila (la base en su PC): si Franz anotaba algo, Stif no lo veía. Ahora usamos una **pizarra compartida en internet**: todos escriben y leen la misma. Los PDF están en un **casillero con llave** (bucket privado): solo nuestra app tiene la llave y decide a quién mostrarle cada archivo.
+
+### 3. Cómo explicarlo en 1 minuto
+> "Al principio la base estaba en LocalDB, que vive dentro de cada computadora, y teníamos que recrearla en cada PC. La pasamos a Supabase, que es PostgreSQL en la nube con un plan gratis sin tarjeta. Pensamos en Firebase, pero su base es NoSQL —guarda documentos sueltos, no tablas con relaciones— y para guardar archivos pide tarjeta. Como nuestro sistema es relacional, con Supabase solo cambiamos el 'traductor' de Entity Framework, de SQL Server a PostgreSQL, y regeneramos la migración. Los PDF se suben a un bucket privado con la API de Supabase. Y como el repositorio es público, las contraseñas no están en el código: cada uno las guarda en su PC con user-secrets."
+
+### 4. Qué mostrar en vivo
+1. Supabase → **Table Editor** → tabla `Users`: los mismos usuarios que se ven en la app.
+2. En la app, como estudiante, subir un PDF → en Supabase → **Storage → documentos** aparece una carpeta con el número del usuario y el archivo con un nombre aleatorio.
+3. Mostrar `appsettings.json`: la cadena de conexión está **vacía** (los secretos no van a GitHub).
+
+### 5. Palabras clave
+- **Nube** = servidores en internet que guardan los datos; no dependen de tu PC.
+- **PostgreSQL** = una base de datos relacional gratis, parecida a SQL Server.
+- **Supabase** = un servicio que te da PostgreSQL y almacenamiento de archivos en la nube.
+- **Bucket** = una "carpeta" de archivos en la nube; el nuestro es privado.
+- **Proveedor de EF Core** = la pieza que traduce LINQ al SQL de cada motor (SQL Server, PostgreSQL…).
+- **User-secrets** = una libreta privada de .NET en tu PC para guardar contraseñas fuera del proyecto.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿Por qué Supabase y no Firebase?**
+R: Porque nuestro sistema es relacional (usuarios, perfiles, requisitos, presupuestos con claves foráneas). Firebase usa una base NoSQL y nos obligaba a reescribir todo; además, su almacenamiento de archivos pide tarjeta. Supabase es PostgreSQL, gratis y sin tarjeta, y Entity Framework funciona igual.
+
+**P2: ¿Cualquiera puede ver los PDF o los datos si conoce la dirección de Supabase?**
+R: No. El bucket es privado y quitamos todos los permisos a los usuarios anónimos de Supabase en la migración. Solo nuestra app entra, con una llave secreta que está en el servidor y nunca llega al navegador.
+
+**P3: ¿Qué pasa si no hay internet en la presentación?**
+R: La app no podría leer la base, porque está en la nube. Por eso llevamos internet del celular como respaldo. Es el precio de compartir los datos entre todos; a cambio, ya no hay que recrear la base en cada PC.
+
+
+---
+
+## Mejora — Entrar como en Teams: correo, y luego huella o contraseña
+
+### 1. Qué construimos
+El inicio de sesión ahora tiene dos pasos, como Teams: primero escribes tu **correo** y luego eliges **poner tu huella** (en la PC o escaneando un QR con tu celular) o **escribir tu contraseña**.
+
+### 2. La analogía
+Es como entrar a un edificio con recepción: primero dices tu nombre (el correo). Si ya tienes tu **tarjeta con huella** registrada, la recepcionista te dice "pon tu dedo aquí". Si no la tienes o la olvidaste, te pide tu **clave** de siempre.
+
+### 3. Cómo explicarlo en 1 minuto
+> "Copiamos la forma en que entra Microsoft Teams. Escribes tu correo y el sistema revisa si tienes una huella registrada. Si la tienes, se abre la ventana para poner el dedo; si tu computadora no tiene lector, eliges 'usar un teléfono', aparece un código QR, lo escaneas con el celular y pones la huella en el celular. Y si no quieres, das clic en 'usar mi contraseña'. La llave del celular se guarda en tu cuenta de Google o de Apple, por eso funciona igual la próxima vez. Para no ayudar a los atacantes, un correo que no existe se ve igual que una cuenta sin huella."
+
+### 4. Qué mostrar en vivo
+1. **Iniciar sesión** → escribir el correo → *Siguiente* → se ve el correo arriba con *Cambiar*.
+2. **Seguridad** → **📱 Con mi celular (QR)** → escanear con el celular → huella.
+3. Cerrar sesión → correo → se abre la huella sola → entrar. Mostrar también *"Usar mi contraseña en su lugar"*.
+
+### 5. Palabras clave
+- **Login en dos pasos** = primero el correo y después cómo demuestras que eres tú.
+- **Passkey / llave de acceso** = la "llave" que guarda tu celular o PC y se abre con tu huella.
+- **QR (transporte híbrido)** = el código que une la PC con tu celular por un momento, para usar la huella del celular.
+- **Enumeración de usuarios** = cuando un sistema deja adivinar qué correos existen; lo evitamos.
+
+### 6. Preguntas probables de la ingeniera
+**P1: ¿El QR manda mi huella a la computadora?**
+R: No. El celular comprueba tu huella y solo envía una firma digital. La huella nunca sale del teléfono.
+
+**P2: ¿Y si pierdo el celular?**
+R: Entras con tu contraseña ("Usar mi contraseña en su lugar") y en *Seguridad* quitas ese dispositivo y registras otro.
+
+**P3: ¿Por qué pedir primero el correo y no todo junto?**
+R: Porque así el sistema sabe si tienes huella y te la ofrece primero, como Teams o Google. Si no la tienes, te pide la contraseña. Para quien no tiene huella son los mismos datos, y se gana comodidad para quien sí la tiene.
+
 ---
 
 ## Si algo falla antes de la presentación
+
+> **Nota (3-dic):** desde la migración a Supabase el proyecto ya no usa LocalDB; este problema solo aplica a versiones anteriores. Si ahora la app no abre, revisa el internet, que el proyecto de Supabase no esté pausado y que tengas los `user-secrets` (README).
 
 **Síntoma:** al pulsar la flecha verde en Visual Studio sale *"Error occurred during LocalDB instance startup"* o la página no abre.
 

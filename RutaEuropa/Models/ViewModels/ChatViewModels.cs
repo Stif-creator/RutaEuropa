@@ -15,6 +15,13 @@ namespace RutaEuropa.Models.ViewModels
 
         public List<ChatMessageViewModel> Messages { get; set; } = new();
 
+        // Integrantes del "grupo" (asesores activos) con su estado de turno.
+        public List<ChatAdvisorViewModel> Advisors { get; set; } = new();
+
+        // Último asesor que respondió (para que el equipo sepa quién lo está atendiendo).
+        public string? LastAdvisorName { get; set; }
+        public DateTime? LastAdvisorAt { get; set; }
+
         // Id del último mensaje mostrado: la página pide al servidor solo los posteriores.
         public int LastMessageId => Messages.Count == 0 ? 0 : Messages[^1].Id;
 
@@ -32,6 +39,19 @@ namespace RutaEuropa.Models.ViewModels
         public bool FromAdvisor { get; set; }
         public string SenderName { get; set; } = string.Empty;
         public string SentAt { get; set; } = string.Empty; // ya formateado "dd/MM/yyyy HH:mm"
+
+        // Para dibujar la burbuja de cada asesor con su color e iniciales (como un grupo de WhatsApp).
+        public int SenderId { get; set; }
+        public string Initials { get; set; } = string.Empty;
+    }
+
+    // Integrante asesor del chat grupal.
+    public class ChatAdvisorViewModel
+    {
+        public int UserId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Initials { get; set; } = string.Empty;
+        public bool IsOnDuty { get; set; }
     }
 
     // Fila de la bandeja del asesor: una por estudiante con conversación.
@@ -44,6 +64,10 @@ namespace RutaEuropa.Models.ViewModels
         public DateTime LastMessageAt { get; set; }
         public bool LastFromAdvisor { get; set; }
         public int Unread { get; set; }
+
+        // Quién respondió por última vez (null = nadie todavía).
+        public string? LastAdvisorName { get; set; }
+        public DateTime? LastAdvisorAt { get; set; }
     }
 
     public class ChatInboxViewModel

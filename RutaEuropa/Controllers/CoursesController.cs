@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Filters;
 using RutaEuropa.Models;
 using RutaEuropa.Models.ViewModels;
 using RutaEuropa.Services;
@@ -13,6 +14,7 @@ namespace RutaEuropa.Controllers
     //   Index (listado con filtro) → Details → Create GET/POST → Edit GET/POST → Delete GET/POST.
     // [Authorize(Roles = "Admin")] en la clase protege TODAS las acciones a la vez.
     [Authorize(Roles = "Admin")]
+    [RequireRecentVerification] // cambios críticos: huella en los últimos 30 minutos
     public class CoursesController : Controller
     {
         private readonly AppDbContext _context;

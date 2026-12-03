@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using RutaEuropa.Data;
+using RutaEuropa.Filters;
 using RutaEuropa.Models;
 using RutaEuropa.Models.Enums;
 using RutaEuropa.Models.ViewModels;
@@ -14,6 +15,7 @@ namespace RutaEuropa.Controllers
     // Como los servicios, ninguna tabla apunta a un costo (los presupuestos guardan una copia),
     // así que la pantalla de eliminar ofrece DESACTIVAR (recomendado) o borrar.
     [Authorize(Roles = "Admin")]
+    [RequireRecentVerification] // cambios críticos: huella en los últimos 30 minutos
     public class CostItemsController : Controller
     {
         private readonly AppDbContext _context;

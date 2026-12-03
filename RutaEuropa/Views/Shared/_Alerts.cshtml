@@ -13,3 +13,12 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 }
+@* Como Teams: después de entrar con contraseña se invita a activar la huella (solo si aún no tiene ninguna). *@
+@if (TempData["OfferPasskey"] != null)
+{
+    <div class="alert alert-info alert-dismissible fade show d-flex flex-wrap align-items-center gap-2" role="alert">
+        <span>👆 <strong>¿Quieres entrar más rápido?</strong> Activa el inicio con tu huella, en esta PC o con tu celular escaneando un QR. Si prefieres, sigue usando tu contraseña.</span>
+        <a class="btn btn-sm btn-primary" asp-controller="Security" asp-action="Index">Activar huella</a>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="alert">Ahora no</button>
+    </div>
+}

@@ -17,5 +17,14 @@ namespace RutaEuropa.Models.ViewModels
 
         // Página a la que volver después de entrar (si el usuario venía de una página protegida).
         public string? ReturnUrl { get; set; }
+
+        // Login en dos pasos (como Teams): "email" = solo el correo; "method" = elegir huella o contraseña.
+        // Lo decide el servidor (no se lee del formulario).
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string Step { get; set; } = "email";
+
+        // true si esta cuenta tiene al menos una huella registrada → se ofrece "Usar mi huella" primero.
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public bool HasPasskey { get; set; }
     }
 }
